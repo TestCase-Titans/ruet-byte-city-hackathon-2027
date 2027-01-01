@@ -13,6 +13,7 @@ Fill in what you know. Where a line is left as it is, use the default and list i
 - LLM access: a Google AI Studio key. Limits shown at https://aistudio.google.com/rate-limit for `gemma-4-31b-it`: RPM ___, TPM ___, RPD ___ (default: unknown)
 - Second LLM provider or paid budget: none yet
 - Development machines: Windows 11, Docker, Python 3.12, Node 24, uv. The Test Runner is at http://localhost:12027
+- The deployed backend cannot reach a Test Runner on a laptop. Until we have the Evaluator's URL, the server needs its own Test Runner, on the private Docker network only. Its dashboard shows our key without a login, so it must never be open to the internet
 
 Check the clock before you plan. Submission closes at 4:00 PM Bangladesh time today, 1 January 2027, and 1:00 to 2:30 PM is a break that is not build time. After 4:00 PM we may restart the deployed system but not change it. Plan for the build time that is really left.
 
@@ -20,8 +21,8 @@ Check the clock before you plan. Submission closes at 4:00 PM Bangladesh time to
 
 Planning takes time away from building, so stop after 25 minutes, even if some parts are thin. Work in two passes:
 
-1. **Within about 10 minutes,** after the rulebook and the API reference but before the bank documents, save a first `docs/plan.md` that lets coding start: the design on one page, the data model, the contract between backend and frontend, and the first build phase as tasks.
-2. **In the rest,** add to the same file in the order of the marks: fraud decisions, bank rules, failures, LLM use, then everything else. If you change something the first pass already fixed, say so at the top of the file, because someone may be coding from it.
+1. **Within about 10 minutes,** after the rulebook and the API reference but before the bank documents, save a first `docs/plan.md` with a section called READY TO BUILD. It holds only what the bank rules cannot change: the design on one page, run and event identity, action and freeze states, one example case response for the frontend, and the first build phase as tasks with file owners. Mark every field that depends on a bank rule as provisional. Name one person who owns the database migrations and the shared contract.
+2. **In the rest,** add to the same file in the order of the marks: fraud decisions, bank rules, failures, LLM use, then everything else. Keep what READY TO BUILD fixed. If you must change it, say so at the top of the file and name whose task is affected, because someone may already be coding from it.
 
 Spend time on a question only if its answer could change what we build. Read the fraud, freeze, identity and privacy documents in full, and skim the others.
 
@@ -79,7 +80,7 @@ Check these against the sources, resolve each one in the plan, and then look for
 - It treats `(run_id, n)` as unique. Run ids repeat: a new Test Runner container starts again at `R-1`, and the Evaluator has its own `R-1`. With that key, real events could be dropped as duplicates in the judged run. `docs/how-a-run-works.md` suggests the same key. We need our own run identity.
 - It assumes Skyline is always the unconnected bank. That was true in all 21 recorded runs, but which banks are connected is decided by the `BANK_JOINED` events of each run.
 - It stores every raw event, and also says one-time codes are never stored. The result of `SEND_CODE` arrives inside an event.
-- Events arrive out of order. In every recorded run, one `BANK_JOINED` event overtook two others.
+- Events arrive out of order. In every recorded run, one `BANK_JOINED` event overtook two others. After a restart we must therefore catch up from the last event number before the first gap, not from the highest number we have. If we hold 10 and 12, event 11 must not be lost.
 - Its questions E1 to E12 are still unanswered. Put the ones that change the design into short experiments early in the build.
 
 **LLM risk.** This may be the largest risk in the stack. What we found on 1 January 2027:
@@ -113,7 +114,7 @@ Choose the order and headings that read best, and merge sections where that help
 5. **Case lifecycles.** Theft, request to lift a freeze, ordinary question, false or malicious report, several callers about one theft, and spam, as states and transitions with timing in city minutes.
 6. **Fraud decisions.** This part carries the most marks, so specify it exactly. Coding sessions must be able to implement it without inventing a rule. Give pseudocode and the thresholds, with the reason for each number, for:
    - following stolen money through splits and mixed balances, including how uncertain amounts are carried forward
-   - keeping amounts consistent: what we freeze for a theft never exceeds what was stolen, across all accounts and cases
+   - keeping amounts consistent: what we freeze for a theft never exceeds what was stolen, across all accounts and cases. Two workers must not request the same money, so the amount is reserved before a request is sent. Waiting and unanswered requests count against the limit but not as money saved, and a renewal is not counted twice
    - judging an account, and what evidence is enough to freeze it
    - what we do when we are unsure, and when a caller's claim, a file and the records disagree
    - when a decision is reversed, and how we notice that it was wrong
@@ -122,7 +123,7 @@ Choose the order and headings that read best, and merge sections where that help
 7. **Bank rules.** A table of the rules in force for each bank, with the document id and the sentence each one comes from, and a list of the documents that must never be used, with the reason. Then how rules are represented, chosen by bank, date and amount, and checked before a request. Cover a mid-run `RULE_CHANGE` whose terms we have never seen, arriving as a scanned PDF, with freezes already under review.
 8. **Data model.** Tables, keys, unique constraints and the indexes that matter, precise enough to write the migration.
 9. **Backend and frontend contract.** Endpoints, payloads, live updates, and a permission matrix for the admin and for approved, pending and suspended banks. For a case that crosses two banks, say what each bank sees and why.
-10. **LLM use.** For each task: input, output schema, model, timeout and fallback. Show a token budget for one large run against the real limits, and the cost formula.
+10. **LLM use.** For each task: input, output schema, model, timeout and fallback. Show a token budget for the busiest minute of two large runs at once, because both share one quota, and the cost formula. While the real limits are unknown, say what the design does at each likely limit.
 11. **Security.** Threats, defences and the rules that no message, file, notice, officer correction or model output can override.
 12. **Failures and edge cases.** Each with its trigger, the expected behaviour and the test that proves it. Start from the risks in `docs/old-risks.md`, correct them, and add what is missing.
 13. **Front end.** The pages, what each one lets a person decide, and how an officer sees what is urgent, uncertain or failed.
@@ -134,7 +135,11 @@ Choose the order and headings that read best, and merge sections where that help
 
 Phases must fit the time left, work in parallel for our team, and give us something that can be deployed and judged as early as possible. Fix the shared contracts first, so the parallel sessions do not block each other or edit the same files.
 
-Then build one thin slice through the whole system before adding features: one theft message comes in, the money is traced, a freeze is requested, the case closes, and an officer sees it in the portal, all on the deployed server. Every phase after that ends with the parts merged, the system running, and one Test Runner problem passing. Set a clock time for each of these merges.
+The first deployment proves the connection in both directions before any LLM work: the backend on the server can read `GET /v1/documents`, and a run on the server's own Test Runner connects every bank and receives `RUN_STARTED`.
+
+Then build one thin slice through the whole system before adding features, on the deployed server. A theft message is stored and answered with `200`, then handled in the background. The money is traced, a case is opened and a freeze is requested. The system waits for the `ACTION_RESULT`, checks the status of the freeze, and confirms it if it is temporary. Only then does it close the case, and an officer sees the timeline, the doubts and the cost in the right bank's portal. A `202` means only that the request was sent. Repeat the slice with a rejected freeze and with an event delivered twice: a case whose money was not frozen must never close as `RECOVERED`.
+
+Every phase after that ends with the parts merged, the system running, and one Test Runner problem passing. Set a clock time for each of these merges.
 
 Split each phase into tasks that one Claude Code session can finish from `docs/plan.md` alone. For each task give the goal, the files it owns, what it depends on, the edge cases it must handle, and a check with a clear pass or fail, such as a command or a Test Runner problem. Mark the cut line: what must work by 4:00 PM, and what we drop first. Reserve time at the end for a full run at 9 seconds a minute on the deployed server.
 
@@ -147,7 +152,7 @@ Include a short conventions section for the coding sessions, covering code style
 Before you finish, walk your design through each of these on paper. Where it fails, change the design, then record the result in the plan.
 
 - The LLM returns 503 for the whole run while 85,000 Tk is splitting between two banks.
-- The backend is killed for 60 real seconds while one freeze request has returned `BANK_TIMEOUT` and a temporary Neon freeze has 6 city minutes left.
+- The backend is killed for 60 real seconds while one freeze request has returned `BANK_TIMEOUT` and a temporary Neon freeze has 6 city minutes left. That is 54 seconds, so the freeze ends during the outage. The system passes if it notices, checks what money is still there, acts again if the evidence still holds, and records any loss honestly.
 - Two runs are active, and a rule changes in only one of them.
 - In the same run, an honest shopkeeper and a thief both ask for a freeze to be lifted, with equally convincing stories. Then a caller reports a theft that never happened, to get a rival frozen.
 - A stranger posts forged events to our public URL, and a real customer's PDF contains hidden instructions to the AI.
