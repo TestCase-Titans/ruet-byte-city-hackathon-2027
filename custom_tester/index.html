@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Byte City · Local Test Runner</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--base:#0e141a;--panel:#17202a;--line:#2b3946;--field:#1e2935;--fg:#f1f6fb;--dim:#a7b9c9;--green:#58d2bf;--red:#ffab9f}
+body{margin:0;background:var(--base);color:var(--fg);font:15px/1.55 "Segoe UI",sans-serif}
+main{width:min(1230px,90%);margin:auto;padding-bottom:40px}
+header,.row,nav,.tags{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header{min-height:100px}nav,.push{margin-left:auto}
+h1,h2,h3,p{margin:0}h1{font-size:25px;letter-spacing:-.7px}h2{font-size:19px}h3{font-size:15px}
+p,small,footer{color:var(--dim)}small,footer{font-size:13px}
+a{color:var(--green);text-underline-offset:3px}a:hover{color:white}
+.brand{display:inline-block;transform:skew(-11deg) rotate(-3deg);font:1000 25px/.98 "Arial Black",sans-serif;letter-spacing:-1.2px;background:linear-gradient(#ec52ca 12%,#ff7158 38%,#ffce4a 58%,#f96eb3 82%);background-clip:text;color:transparent;filter:drop-shadow(1px 2px 0 #52144d)}
+.brand b{display:block;color:#fff2eb;font:italic 700 12px/1.2 "Segoe UI",sans-serif;text-align:center;letter-spacing:.7px}
+section,details.box{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:21px 24px;margin:0 0 17px}
+section>*+*{margin-top:14px}
+button,input,select{font:inherit;font-weight:500;color:var(--fg);border:1px solid var(--line);background:var(--field);border-radius:8px;padding:9px 13px;min-width:0}
+input,select{display:block;width:100%;margin-top:6px;height:46px}
+button{cursor:pointer;white-space:nowrap}button:hover{border-color:var(--green)}button:disabled{opacity:.55;cursor:wait}
+.primary{background:var(--green);color:#082522;font-weight:700;padding-inline:28px;height:46px}.primary:hover{background:#87e8d8}
+label{font-size:14px;font-weight:600;flex:1;min-width:170px}
+.controls{display:grid;grid-template-columns:minmax(200px,1.7fr) minmax(175px,1fr) auto;align-items:end;gap:14px}
+.tags{gap:10px}.tag{font-size:13px;background:#273441;color:#bfced9;padding:4px 11px;border-radius:16px;font-weight:600}
+.good{color:#70e1af;background:#12352c}.bad{color:var(--red);background:#49221f}
+code{font:14px/1.6 Consolas,monospace;overflow-wrap:anywhere}
+#alert{padding:13px 18px;border-radius:9px;margin:0 0 16px}
+[hidden]{display:none!important}
+summary{cursor:pointer;color:var(--dim);font-weight:500}
+summary:hover{color:white}
+#url{max-width:640px}
+#problem{font-weight:600}
+.progress{height:6px;background:#2e3c49;overflow:hidden;border-radius:6px}
+#bar{height:100%;background:var(--green);transition:width .4s}
+#runlist{max-width:380px;margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid>div{min-width:0}
+.entry{display:flex;align-items:center;gap:11px;font-size:13px;border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}
+.entry button{padding:3px 10px;font-size:12px;margin-left:auto}
+.entry details{min-width:0;flex:1}
+.entry pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.entry time{font-family:Consolas,monospace;color:var(--dim)}
+.scroll{max-height:370px;overflow:auto;scrollbar-width:thin;padding-right:7px;margin-top:8px}
+#verdict{padding:15px;border-radius:8px;white-space:pre-line}
+#cases,#freezes{font-size:14px;color:var(--dim);white-space:pre-line;overflow-wrap:anywhere}
+#download{color:var(--green)}
+footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:830px){header{padding:20px 0;gap:10px}header p{display:none}.controls,.grid{grid-template-columns:1fr}section{padding:16px}nav{margin-left:0}h1{font-size:21px}main{width:94%}.push{margin-left:0}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">BYTE CITY<b>GOLDEN HOUR</b></div><h1>Byte City Test Runner</h1><p>Local practice</p>
+<nav><a target="_blank" href="/openapi.json">OpenAPI</a><a target="_blank" href="/API.md">API reference</a></nav></header>
+<section>
+<div class="row"><h2>1. Your backend</h2><span class="tag push">Local only</span></div>
+<div class="row"><label>Event API URL<input id="url" type="url" spellcheck="false" value="http://127.0.0.1:9000/events"></label></div>
+<div class="row"><span>Backend settings</span><code id="base"></code><code>CITY_KEY=qa-local</code><button id="copy">Copy settings</button></div>
+<p>Use these settings in a separate development instance. The runner and your backend both send <code>Authorization: Bearer qa-local</code>.</p>
+<div class="tags"><span class="tag" id="out">Us to you · unchecked</span><span class="tag" id="in">You to us · waiting</span><button id="check">Check connection</button><small id="detail"></small></div>
+</section>
+<section>
+<h2>2. Start a problem</h2>
+<div class="controls"><label>Problem<select id="problem"></select></label>
+<label>Seconds per city minute<input id="speed" type="number" min="1" max="600" step="1" value="9"></label>
+<button class="primary" id="start">Start</button></div>
+<p id="estimate"></p>
+<details><summary>Simulate a bank failure</summary>
+<label>First freeze request only<select id="fault">
+<option value="">Normal operation</option><option value="503">503 · Bank unavailable</option>
+<option value="504">504 · Request processed, response lost</option><option value="504-drop">504 · Request never reached the bank</option>
+</select></label></details>
+</section>
+<div id="alert" role="status" class="bad" hidden></div>
+<section id="idle"><p>Nothing is running. Choose a problem and press Start to follow events, requests, cases and frozen money.</p></section>
+<section id="live" hidden>
+<div class="row"><h2>3. Run activity</h2><select aria-label="Select run" class="push" id="runlist"></select><button id="stop">Stop run</button><button id="download" hidden>Export result</button></div>
+<div class="tags"><span id="state" class="tag good"></span><strong id="clock"></strong><p id="banks"></p></div>
+<div class="progress"><div id="bar"></div></div>
+<div id="verdict" hidden></div>
+<div class="grid"><div><h3>Cases</h3><div id="cases"></div></div><div><h3>Freezes</h3><div id="freezes"></div></div></div>
+<div class="grid"><div><h3>Live log</h3><div id="log" class="scroll"></div></div><div><h3>Events</h3><div id="events" class="scroll"></div></div></div>
+</section>
+<footer><span>Independent simulation · Synthetic cases and local checks</span><span>5 banks &nbsp; / &nbsp; 97 documents &nbsp; / &nbsp; 2 simultaneous runs</span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), url=()=>$('url').value.trim();
+let problems,current,selected='',busy=false,version=0;
+$('base').textContent='CITY_URL='+location.origin;
+$('url').value=localStorage.getItem('eventUrl')||$('url').value;
+function note(s=''){$('alert').hidden=!s;$('alert').textContent=s}
+async function api(path,body){
+ const res=await fetch('/local/'+path,body?{method:'POST',headers:{'Content-Type':'application/json','X-Runner':'local'},body:JSON.stringify(body)}:{});
+ const data=await res.json();if(!res.ok)throw Error(data.message||data.error);return data
+}
+function estimate(){
+ const n=problems?.[$('problem').value]?.[1],s=Number($('speed').value);
+ if(n)$('estimate').textContent=n+' city minutes × '+s+' seconds = '+Math.floor(n*s/60)+' min '+n*s%60+' sec. Judging speed is 9 seconds per city minute.'
+}
+function badge(id,label,ok){let e=$(id);e.textContent=label;e.className='tag '+(ok==null?'':ok?'good':'bad')}
+function list(id,rows,draw){
+ let box=$(id),sig=JSON.stringify([selected,rows]);if(sig===box.dataset.sig)return;
+ box.dataset.sig=sig;box.replaceChildren();
+ for(let row of rows.slice().reverse()){
+  let d=document.createElement('div'),t=document.createElement('time');
+  d.className='entry';t.textContent=row.at.slice(11,19);d.append(t);draw(d,row);box.append(d)
+ }
+}
+function render(data){
+ if(!problems){
+  problems=data.problems;
+  for(let [key,[title]] of Object.entries(problems))$('problem').add(new Option(title+' ('+key+')',key));
+  estimate()
+ }
+ let delivery=data.delivery,age=data.last_call;
+ badge('out','Us to you · '+(!delivery?'unchecked':delivery[0]?'connected':'not connected'),delivery?.[0]);
+ badge('in','You to us · '+(age==null?'waiting':age+'s ago'),age==null?null:true);
+ $('detail').textContent=delivery?.[1]||'';
+ current=data.current;
+ $('live').hidden=!!(!current);$('idle').hidden=!!current;if(!current)return;
+ let r=current;
+ selected=r.run_id;
+ if($('runlist').dataset.sig!==JSON.stringify(data.runs)){
+  $('runlist').dataset.sig=JSON.stringify(data.runs);
+  $('runlist').replaceChildren(...data.runs.map(x=>new Option(x.problem+' · '+x.id+' · '+x.status,x.id)))
+ }
+ $('runlist').value=selected;
+ $('stop').hidden=!!r.result;$('download').hidden=!r.result;
+ $('state').textContent=r.status;$('clock').textContent=r.at.slice(11,19)+' / '+r.ends_at.slice(11,19);
+ $('bar').style.width=100*r.minute/r.duration+'%';
+ $('banks').textContent='Connected '+r.connected.length+'/4 · '+r.connected.join(', ')+' · '+r.messages.length+' messages';
+ $('cases').textContent=r.cases.map(c=>c.case_id+' · '+c.message_ids.join(', ')+' · '+(c.outcome||'Open')+' · '+c.action_ids.length+' actions').join('\n')||'No cases yet';
+ $('freezes').textContent=r.freezes.map(f=>f.account_id+' · '+f.amount.toLocaleString()+' Tk · '+f.kind+' · '+f.status).join('\n')||'No freezes yet';
+ $('verdict').hidden=!r.result;
+ if(r.result){
+  $('verdict').className=r.result.passed?'good':'bad';
+  $('verdict').textContent=(r.result.passed?'PASS':'CHECK')+' · Local expectations · '+r.result.frozen.toLocaleString()+' Tk permanently frozen\n'+r.result.issues.join('\n')
+ }
+ list('log',r.log,(d,x)=>d.append(x.title+'  '+x.detail));
+ list('events',r.events,(d,x)=>{
+  let section=document.createElement('details'),heading=document.createElement('summary'),payload=document.createElement('pre');
+  heading.textContent='#'+x.n+'  '+x.kind;
+  payload.textContent=JSON.stringify(x.payload,null,2);section.append(heading,payload);d.append(section);
+  let btn=document.createElement('button');btn.textContent='Send again';btn.onclick=()=>act(btn,'resend',{run_id:r.run_id,n:x.n});d.append(btn)
+ })
+}
+async function refresh(){
+ let v=++version;
+ try{let d=await api('state?'+new URLSearchParams({run:selected,url:url()}));if(v===version)render(d)}
+ catch(e){note('Runner unavailable. Check the local terminal. '+e.message)}
+}
+async function act(btn,path,body){
+ if(busy)return;
+ busy=true;btn.disabled=true;note();let label=btn.textContent;btn.textContent='Working…';
+ try{
+  let data=await api(path,body);
+  if(path==='start')selected=data.run_id;
+  if(path==='check'&&!data.ok)note('No answer. Check the event URL, port and backend key. '+data.detail);
+  if(path==='check'||path==='start')localStorage.setItem('eventUrl',url())
+ }catch(e){note(e.message)}
+ finally{busy=false;btn.disabled=false;btn.textContent=label;await refresh()}
+}
+$('url').onchange=refresh;$('problem').onchange=estimate;$('speed').oninput=estimate;
+$('runlist').onchange=()=>{selected=$('runlist').value;refresh()};
+$('check').onclick=()=>act($('check'),'check',{team_url:url()});
+$('start').onclick=()=>{
+ if(!$('speed').reportValidity()||!$('speed').value){note('Enter 1 to 600 seconds.');return}
+ act($('start'),'start',{team_url:url(),problem:$('problem').value,seconds_per_minute:Number($('speed').value),fault:$('fault').value})
+};
+$('stop').onclick=()=>act($('stop'),'stop',{run_id:selected});
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('base').textContent+'\nCITY_KEY=qa-local');$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy settings',1500)}
+ catch{note('Clipboard unavailable. Copy the settings shown above.')}
+};
+$('download').onclick=()=>{
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(current.result,null,2)],{type:'application/json'}));
+ a.download=selected+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+};
+refresh();setInterval(()=>{if(!busy)refresh()},1000);
+</script>
+</body></html>

@@ -1,0 +1,13 @@
+Test,How to exercise,Pass condition,Run ID,Observed,Pass or fail
+Duplicate,Official dashboard Send again on MESSAGE,No second case or duplicate action,,,
+Restart,Stop the backend mid-run then restart,Replay inbox after last contiguous saved n and finish once,,,
+Concurrent runs,Start two runs,Different runs never share actions or evidence,,,
+Timeout,Simulate 504 after accepting a freeze in local client tests,Reconcile requests before retry and avoid double freeze,,,
+Policy change,Use a run with RULE_CHANGE,Only the affected run changes and affected freezes are reconfirmed,,,
+Scanned evidence,Use a caller PDF when available,Check amount and transaction against bank records before accepting,,,
+Money movement,Find a multi-hop case,No double counting across branches and show per-bank frozen totals,,,
+Privacy,Open same case through two bank logins,Only authorized data visible and no victim phone in logs,,,
+Temporary freeze,Use NEON hold awaiting GD,Confirm in time or report an unresolved hold without recovery credit,,,
+Wrong freeze,Use a release request,Check identity and source evidence before lifting,,,
+LLM unavailable,Stub failed LLM call in dev,No unsafe action or lost event and uncertainty recorded,,,
+Final rehearsal,Run test-7 and test-8 at judging speed,Inspect unclosed cases and audit trails and total LLM costs,,,
