@@ -6,14 +6,16 @@ temporary freezes, watches accounts that still hold stolen money, and closes the
 nothing is pending. Events only update state and ask for another run of the engine.
 """
 
+import copy
 import uuid
 from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.audit.steps import add_doubt, record_step
+from app.audit.steps import add_doubt, record_step, resolve_doubts
 from app.cases.actions import resend_action, send_action
+from app.cases.allocation import allocate, bank_order
 from app.cases.closing import maybe_close
 from app.city.client import CityClients
 from app.city.lookups import get_account_view
@@ -31,17 +33,13 @@ from app.policy.gate import (
 )
 from app.runs.clock import city_now
 from app.tracing.model import AccountView, NodeResult
-from app.tracing.scores import HONEST, MULE, UNCLEAR, MuleContext, mule_score
+from app.tracing.scores import HONEST, MULE, MuleContext, mule_score
 from app.tracing.tracer import Inflow, trace
 
 RETRACE_EVERY_MINUTES = 2
 RENEW_MINUTES_AFTER_ACCEPTANCE = 10
 TEMP_MINUTES_DEFAULT = 20
 WATCH_MINUTES = 30
-
-
-def _bank_order(bank: str) -> int:
-    return 0 if bank == "DOEL" else 1  # money leaves wallets first (CN-03 §1.3)
 
 
 async def advance_case(clients: CityClients, session: AsyncSession, case_uid: uuid.UUID) -> None:
@@ -54,7 +52,9 @@ async def advance_case(clients: CityClients, session: AsyncSession, case_uid: uu
     now = city_now(run)
     if now is None:
         return
-    engine = dict(case.engine or {})
+    # A deep copy: nested lists and dicts must not be shared with the loaded row, or their
+    # changes would look unchanged to SQLAlchemy and be lost.
+    engine = copy.deepcopy(case.engine or {})
     theft = await session.scalar(select(Theft).where(Theft.case_uid == case.case_uid))
 
     if case.kind == "THEFT" and theft is not None:
@@ -250,15 +250,6 @@ async def _bag(
 # --- freezes ---------------------------------------------------------------------------------
 
 
-def _wanted(info: dict, theft_established: bool) -> int:
-    verdict = info.get("verdict")
-    if verdict == MULE:
-        return int(info["s_max"])
-    if verdict == UNCLEAR and (theft_established or info.get("moving")):
-        return int(info["s_min"])
-    return 0
-
-
 async def _plan_freezes(
     clients: CityClients,
     session: AsyncSession,
@@ -270,14 +261,15 @@ async def _plan_freezes(
 ) -> None:
     theft_established = (theft.theft_score or 0) >= 4
     nodes = engine.get("nodes", {})
+    targets = allocate(nodes, theft.stolen, theft_established)
     order = sorted(
         nodes.items(),
-        key=lambda item: (_bank_order(item[1]["bank"]), not item[1]["moving"], -item[1]["s_max"]),
+        key=lambda item: (bank_order(item[1]["bank"]), not item[1]["moving"], -item[1]["s_max"]),
     )
     for account_id, info in order:
         if info["verdict"] == HONEST:
             continue
-        wanted = _wanted(info, theft_established)
+        wanted = targets.get(account_id, 0)
         if wanted < MIN_REQUEST_TAKA:
             continue
         held = await session.scalar(
@@ -298,6 +290,8 @@ async def _plan_freezes(
                 clients, session, run, case, engine, account_id, info, wanted, bag, plan
             )
             continue
+        await resolve_doubts(session, case.case_uid, f"Freeze at {account_id} waits for")
+        engine.get("waiting", {}).pop(account_id, None)
         reason = (
             f"Stolen money reached {account_id} by {', '.join(info['entry_refs'])}; "
             f"verdict {info['verdict']} (score {info['score']}; signals "
@@ -426,6 +420,7 @@ async def _maintain_temporary(
         bag = await _bag(session, run, case, entry.account_id, info)
         confirm = plan_confirm(entry.bank, entry.amount, entry.basis or "", bag)
         if not isinstance(confirm, Missing):
+            await resolve_doubts(session, case.case_uid, f"Freeze at {entry.account_id} waits for")
             entry.state = "CONFIRMING"
             action = await send_action(
                 clients,

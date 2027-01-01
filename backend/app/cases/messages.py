@@ -201,6 +201,28 @@ async def _existing_case_for(session: AsyncSession, run: Run, refs: list[str]) -
     return None
 
 
+async def _case_of_named_person(session: AsyncSession, run: Run, message: Message) -> Case | None:
+    """A relative often names the owner instead of giving a transfer id (plan §5, several callers).
+
+    Link the message to an open theft case of this run whose customer's full name it contains.
+    """
+    text = message.text.lower()
+    rows = await session.execute(
+        select(Case, Message.customer_name)
+        .join(Message, Message.case_uid == Case.case_uid)
+        .where(
+            Case.run_uid == run.run_uid,
+            Case.kind == "THEFT",
+            Case.state != "CLOSED",
+            Message.customer_id != message.customer_id,
+        )
+    )
+    for case, name in rows.all():
+        if name and len(name) >= 5 and name.lower() in text:
+            return case
+    return None
+
+
 async def _start_theft(context, session, run, client, message: Message, intake) -> None:
     now = city_now(run)
     seeds, reporter_is_owner, doubts = await _find_seeds(session, client, run, message, intake)
@@ -208,6 +230,8 @@ async def _start_theft(context, session, run, client, message: Message, intake) 
     seed_refs = [tx["ref"] for tx in seeds]
 
     existing = await _existing_case_for(session, run, seed_refs)
+    if existing is None and not seeds:
+        existing = await _case_of_named_person(session, run, message)
     if existing is not None and existing.city_case_id:
         await _add_to_case(session, client, run, existing, message)
         return

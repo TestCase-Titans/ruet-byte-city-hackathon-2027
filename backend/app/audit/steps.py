@@ -68,3 +68,16 @@ async def add_doubt(
     if existing is None:
         session.add(Doubt(case_uid=case_uid, text=text, severity=severity))
         await session.flush()
+
+
+async def resolve_doubts(session: AsyncSession, case_uid: uuid.UUID, prefix: str) -> None:
+    """Close doubts that no longer hold, for example a freeze that no longer waits."""
+    rows = await session.scalars(
+        select(Doubt).where(
+            Doubt.case_uid == case_uid,
+            Doubt.resolved_at.is_(None),
+            Doubt.text.startswith(prefix),
+        )
+    )
+    for doubt in rows:
+        doubt.resolved_at = func.now()

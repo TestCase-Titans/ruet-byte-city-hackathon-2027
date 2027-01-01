@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit.steps import record_step
+from app.cases.allocation import allocate
 from app.cases.templates import NON_OWNER_RECEIVED, caller_message, pick
 from app.city.client import CityClients, CityRequestError
 from app.contract import ActionState, Outcome
@@ -63,15 +64,16 @@ async def _ready(session: AsyncSession, case: Case, theft: Theft | None, engine:
     if await frozen_permanently(session, theft.theft_uid) >= theft.stolen > 0:
         return True
     # Anything still freezable that we have not asked for yet (or wait evidence for) blocks.
-    for account_id, info in engine.get("nodes", {}).items():
-        if info["verdict"] == "HONEST" or info["s_max"] < MIN_REQUEST_TAKA:
+    targets = allocate(engine.get("nodes", {}), theft.stolen, (theft.theft_score or 0) >= 4)
+    for account_id, target in targets.items():
+        if target < MIN_REQUEST_TAKA:
             continue
         tried = await session.scalar(
             select(LedgerEntry.ledger_uid)
             .where(LedgerEntry.theft_uid == theft.theft_uid, LedgerEntry.account_id == account_id)
             .limit(1)
         )
-        if tried is None and (info["verdict"] == "MULE" or info["s_min"] >= MIN_REQUEST_TAKA):
+        if tried is None:
             return False
     return True
 
