@@ -1,0 +1,29 @@
+# HTTPS on the team's subdomain. SITE_DOMAIN comes from the environment.
+# /events and /api go to the backend with no redirect (a redirect does not count as an answer).
+# No access log: request bodies and cookies never reach a log file.
+{$SITE_DOMAIN} {
+	encode gzip
+
+	handle /events {
+		reverse_proxy backend:8000
+	}
+	handle /health {
+		reverse_proxy backend:8000
+	}
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"
+		-Server
+	}
+}

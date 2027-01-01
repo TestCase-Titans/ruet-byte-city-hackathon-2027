@@ -6,6 +6,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.city.client import CityClient, CityRequestError
+from app.guard.redact import redact_value
 from app.models import AccountSnapshot, Evidence, Run, Transfer
 from app.runs.identity import parse_city_time
 from app.tracing.model import AccountView, Tx
@@ -74,7 +75,7 @@ async def get_account_view(
             account_id=account_id,
             bank=account.get("bank", ""),
             view=account.get("view", "FULL"),
-            payload=account,
+            payload=redact_value(account),  # the phone is never kept (private logs)
             fetched_at_city=now_city,
         )
     )

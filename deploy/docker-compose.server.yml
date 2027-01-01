@@ -1,0 +1,66 @@
+# Server deployment: Caddy (HTTPS), backend, PostgreSQL, and the server's own Test Runner.
+# Run from the repository root:
+#   docker compose -f deploy/docker-compose.server.yml --env-file .env up -d --build
+# Never run "down -v": the pgdata volume holds every record the judges will ask about.
+name: golden-hour
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: golden
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: golden
+    command: ["postgres", "-c", "log_statement=none"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U golden -d golden"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+    env_file: ../.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://golden:${POSTGRES_PASSWORD}@db:5432/golden
+      # Until the Evaluator's values arrive, the backend talks to the server's own Test Runner.
+      CITY_URL: ${CITY_URL_SERVER:-http://city:12027}
+      COOKIE_SECURE: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?set SITE_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  # The server's own Test Runner. Its dashboard shows our key without a login, so its port is
+  # published on the server's loopback only. Reach it with: ssh -L 12028:127.0.0.1:12027 <server>
+  city:
+    image: naim145/byte-city-test-runner
+    ports:
+      - "127.0.0.1:12027:12027"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
