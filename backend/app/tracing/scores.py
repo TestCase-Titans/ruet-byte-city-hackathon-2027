@@ -16,6 +16,7 @@ def _city_date(at: datetime) -> date:
     """The date on Byte City's clock (+06:00); the database hands times back in UTC."""
     return (at.astimezone(_CITY_TZ) if at.tzinfo else at).date()
 
+
 MULE = "MULE"
 HONEST = "HONEST"
 UNCLEAR = "UNCLEAR"
