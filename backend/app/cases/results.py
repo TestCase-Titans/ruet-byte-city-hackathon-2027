@@ -8,9 +8,12 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit.steps import add_doubt, record_step
+from app.city.client import CityError
 from app.contract import ActionState, EventKind
+from app.files.pdf import read_pdf
 from app.jobs.dispatch import HandlerContext, handles
 from app.jobs.queue import enqueue_advance, flag_retrace
+from app.llm.client import get_llm
 from app.log import get_logger
 from app.models import (
     Action,
@@ -22,6 +25,8 @@ from app.models import (
     Rule,
     Run,
     RunDocument,
+    Theft,
+    Transfer,
 )
 from app.policy.rules import library, replacement_rules
 from app.runs.identity import parse_city_time
@@ -59,6 +64,80 @@ async def _store_evidence(
         )
         .on_conflict_do_nothing(index_elements=[Evidence.run_uid, Evidence.evidence_id])
     )
+
+
+async def _check_report(
+    context: HandlerContext, session: AsyncSession, run: Run, case_uid, attachment: dict
+) -> dict:
+    """Does a police report name this theft? Its transfer ids or amounts must match the records
+    (plan 6.6). A report we cannot read still counts, with a doubt; a mismatch does not count."""
+    theft = await session.scalar(select(Theft).where(Theft.case_uid == case_uid))
+    if theft is None or not attachment.get("url"):
+        return {"check": "UNREAD"}
+    try:
+        content = await context.clients.for_source(run.source_id).get_bytes(
+            attachment["url"], run_id=run.city_run_id
+        )
+        facts = await read_pdf(content, get_llm(), session, run.run_uid, case_uid)
+    except (CityError, ValueError, KeyError):
+        return {"check": "UNREAD"}
+    if facts.source == "NONE" or not (facts.transfer_ids or facts.amounts):
+        return {"check": "UNREAD"}
+    amounts = {theft.stolen, theft.claimed or 0}
+    for ref in theft.seed_refs:
+        tx = await session.get(Transfer, (run.run_uid, ref))
+        if tx is not None:
+            amounts.add(tx.amount)
+    named = set(facts.transfer_ids) & set(theft.seed_refs)
+    same_amount = {a for a in facts.amounts if any(abs(a - b) <= 1 for b in amounts if b)}
+    check = "MATCH" if (named or same_amount) else "MISMATCH"
+    return {
+        "check": check,
+        "transfers": sorted(named),
+        "amounts": sorted(same_amount),
+        "read_by": facts.source,
+    }
+
+
+async def _store_files(
+    context: HandlerContext,
+    session: AsyncSession,
+    run: Run,
+    case_uid,
+    attachments: list[dict],
+    *,
+    police_report: bool,
+    message_id: str | None = None,
+) -> None:
+    for attachment in attachments:
+        payload = None
+        if police_report:
+            payload = await _check_report(context, session, run, case_uid, attachment)
+            if payload["check"] == "MISMATCH":
+                await add_doubt(
+                    session,
+                    case_uid,
+                    f"The police report {attachment['id']} names none of this theft's transfers "
+                    "or amounts: not used as evidence",
+                    "HIGH",
+                )
+            elif payload["check"] == "UNREAD":
+                await add_doubt(
+                    session,
+                    case_uid,
+                    f"The police report {attachment['id']} could not be read to check it",
+                    "MEDIUM",
+                )
+        await _store_evidence(
+            session,
+            run,
+            case_uid,
+            attachment["id"],
+            "F",
+            message_id=message_id,
+            summary=attachment.get("name"),
+            payload=payload,
+        )
 
 
 async def _upsert_freeze(session, run, ledger: LedgerEntry, case_uid, at_city) -> None:
@@ -165,15 +244,14 @@ async def on_action_result(
                 "ST",
                 summary=(result.get("text") or "")[:300],
             )
-            for attachment in result.get("attachments") or []:
-                await _store_evidence(
-                    session,
-                    run,
-                    case.case_uid,
-                    attachment["id"],
-                    "F",
-                    summary=attachment.get("name"),
-                )
+            await _store_files(
+                context,
+                session,
+                run,
+                case.case_uid,
+                result.get("attachments") or [],
+                police_report=action.body.get("info") == "POLICE_REPORT",
+            )
         summary = f"Caller answer ({action.body.get('info')}): {status}"
     elif action.type == "ESCALATE" and case is not None:
         if status == "APPROVED":
@@ -266,7 +344,7 @@ async def _reconcile_uncertain(session, run, case, result: dict, at_city) -> str
 
 @handles(EventKind.CALLER_UPDATE)
 async def on_caller_update(
-    _context: HandlerContext, session: AsyncSession, run: Run, event: dict
+    context: HandlerContext, session: AsyncSession, run: Run, event: dict
 ) -> None:
     link = await session.get(CaseMessage, (run.run_uid, event.get("message_id")))
     if link is None:
@@ -281,16 +359,15 @@ async def on_caller_update(
             message_id=event.get("message_id"),
             summary=(event.get("text") or "")[:300],
         )
-    for attachment in event.get("attachments") or []:
-        await _store_evidence(
-            session,
-            run,
-            link.case_uid,
-            attachment["id"],
-            "F",
-            message_id=event.get("message_id"),
-            summary=attachment.get("name"),
-        )
+    await _store_files(
+        context,
+        session,
+        run,
+        link.case_uid,
+        event.get("attachments") or [],
+        police_report=event.get("info") == "POLICE_REPORT",
+        message_id=event.get("message_id"),
+    )
     await record_step(
         session,
         run_uid=run.run_uid,

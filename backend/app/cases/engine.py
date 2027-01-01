@@ -293,7 +293,11 @@ async def _bag(
         account_checked=checked,
         account_id=account_id,
         statements=[row.evidence_id for row in rows if row.kind == "ST"],
-        police_reports=[row.evidence_id for row in rows if row.kind == "F"],
+        police_reports=[
+            row.evidence_id
+            for row in rows
+            if row.kind == "F" and (row.payload or {}).get("check") != "MISMATCH"
+        ],
         approvals=[
             row.evidence_id
             for row in rows
