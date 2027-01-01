@@ -288,6 +288,14 @@ async def _trace(
             "moving": moving,
             "cash_max": node.cash_max,
         }
+        # A verdict decided by a hair is flagged, so an officer sees it was not clear-cut.
+        if node.verdict != HONEST and node.score is not None and abs(node.score - 0.5) <= 0.1:
+            await add_doubt(
+                session,
+                case.case_uid,
+                f"{account_id}: verdict {node.verdict} with score {node.score}, close to the "
+                "0.5 line; not a clear-cut call",
+            )
         for outflow in node.outflows:
             edges.append(
                 {
