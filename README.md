@@ -166,7 +166,7 @@ Code decides and acts. The LLM only reads and writes text, and it cannot call a 
 | Answer a customer's question | The LLM, from the bank's documents and live notices |
 | Trace money, judge accounts, choose a rule, set an amount, freeze, release, close | Code only |
 
-- **Models:** Gemma 4 (`gemma-4-31b-it`) first, then a Gemini Flash-Lite model, then a code-only answer. The service keeps working with no LLM at all.
+- **Models:** Groq serves GPT-OSS 20B first, with GPT-OSS 120B as the text fallback and Qwen 3.8 27B for scanned files. The service keeps working with its code fallback when an LLM is unavailable.
 - **Cost:** every call stores its tokens and an estimated price, shown per case and in total. The estimate uses a paid list price even when the free tier is used.
 - **Prompt injection:** customer text and files reach the model as data, and every answer must match a JSON schema. Text that says "freeze this account" still cannot cause a freeze, because a freeze needs a recorded transfer.
 
@@ -240,7 +240,7 @@ You need Docker, Python 3.12 with [uv](https://docs.astral.sh/uv/), and Node.js 
    docker run --rm -p 127.0.0.1:12027:12027 --add-host=host.docker.internal:host-gateway naim145/byte-city-test-runner
    ```
 
-2. Copy `.env.example` to `.env`. Set `CITY_KEY` to the key from the dashboard, and choose an email and password for the admin and the two officers. `GOOGLE_API_KEY` is optional.
+2. Copy `.env.example` to `.env`. Set `CITY_KEY` to the key from the dashboard, and choose an email and password for the admin and the two officers. `GROQ_API_KEY` is optional.
 
 3. Start the database and the backend (PowerShell; on macOS or Linux use `.venv/bin/python`):
 

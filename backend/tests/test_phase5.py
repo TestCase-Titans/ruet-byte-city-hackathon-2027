@@ -21,24 +21,15 @@ class FakeSession:
         self.added.append(item)
 
 
-def gemini_reply(payload: dict) -> dict:
+def groq_reply(payload: dict) -> dict:
     return {
-        "candidates": [
-            {
-                "content": {
-                    "parts": [
-                        {"text": "thinking...", "thought": True},
-                        {"text": json.dumps(payload)},
-                    ]
-                }
-            }
-        ],
-        "usageMetadata": {"promptTokenCount": 1000, "candidatesTokenCount": 100},
+        "choices": [{"message": {"content": json.dumps(payload), "reasoning": "ignored"}}],
+        "usage": {"prompt_tokens": 1000, "completion_tokens": 100},
     }
 
 
 def client_with(handler, monkeypatch, key="fake-key") -> LlmClient:
-    monkeypatch.setenv("GOOGLE_API_KEY", key)
+    monkeypatch.setenv("GROQ_API_KEY", key)
     from app.config import get_settings
 
     get_settings.cache_clear()
@@ -49,16 +40,20 @@ def client_with(handler, monkeypatch, key="fake-key") -> LlmClient:
 
 async def test_llm_answer_is_parsed_costed_and_recorded(monkeypatch):
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.headers["x-goog-api-key"] == "fake-key"
+        assert request.headers["Authorization"] == "Bearer fake-key"
+        assert str(request.url) == "https://api.groq.com/openai/v1/chat/completions"
+        body = json.loads(request.content)
+        assert body["model"] == "openai/gpt-oss-20b"
+        assert body["response_format"]["json_schema"]["schema"] == {"type": "object"}
         assert "fake-key" not in str(request.url)  # the key never goes into the URL
-        return httpx.Response(200, json=gemini_reply({"kind": "THEFT"}))
+        return httpx.Response(200, json=groq_reply({"kind": "THEFT"}))
 
     session = FakeSession()
     result = await client_with(handler, monkeypatch).call(
-        session, task="intake", prompt="p", data="call me 01712220871", schema={}
+        session, task="intake", prompt="p", data="call me 01712220871", schema={"type": "object"}
     )
     assert result.data == {"kind": "THEFT"}
-    assert result.cost_usd == round((1000 * 0.25 + 100 * 1.5) / 1_000_000, 6)
+    assert result.cost_usd == round((1000 * 0.17 + 100 * 0.36) / 1_000_000, 6)
     assert len(session.added) == 1 and session.added[0].status == "OK"
 
 
@@ -66,7 +61,7 @@ async def test_R8_a_503_falls_back_to_the_second_model_then_to_code(monkeypatch)
     calls = []
 
     def handler(request: httpx.Request) -> httpx.Response:
-        calls.append(request.url.path)
+        calls.append(json.loads(request.content)["model"])
         return httpx.Response(503)
 
     session = FakeSession()
@@ -74,8 +69,26 @@ async def test_R8_a_503_falls_back_to_the_second_model_then_to_code(monkeypatch)
         session, task="intake", prompt="p", data="d", schema={}
     )
     assert result is None  # the caller now uses its keyword or template fallback
-    assert len(calls) == 2 and "gemma-4-31b-it" in calls[0]
+    assert calls == ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]
     assert [record.status for record in session.added] == ["HTTP_503", "HTTP_503"]
+
+
+async def test_groq_file_read_uses_the_vision_model(monkeypatch):
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        assert body["model"] == "qwen/qwen3.8-27b"
+        assert body["response_format"] == {"type": "json_object"}
+        assert body["messages"][1]["content"][1] == {
+            "type": "image_url",
+            "image_url": {"url": "data:image/png;base64,aW1hZ2U="},
+        }
+        return httpx.Response(200, json=groq_reply({"transfer_ids": ["TX-1"]}))
+
+    result = await client_with(handler, monkeypatch).call(
+        FakeSession(), task="read_file", prompt="Read the file",
+        data="(see images)", schema={"type": "object"}, images=[b"image"],
+    )
+    assert result.data == {"transfer_ids": ["TX-1"]}
 
 
 async def test_the_llm_is_off_without_a_key(monkeypatch):

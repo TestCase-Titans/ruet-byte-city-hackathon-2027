@@ -51,10 +51,11 @@ class Settings(BaseSettings):
 
     max_event_bytes: int = Field(default=1_000_000)
     # LLM (plan §10). "auto" uses the LLM when a key is set; "off" never calls it.
-    google_api_key: str = ""
+    groq_api_key: str = ""
     llm_mode: str = "auto"
-    llm_model: str = "gemma-4-31b-it"
-    llm_fallback_model: str = "gemini-3.1-flash-lite"  # unverified id; set LLM_FALLBACK_MODEL
+    llm_model: str = "openai/gpt-oss-20b"
+    llm_fallback_model: str = "openai/gpt-oss-120b"
+    llm_vision_model: str = "qwen/qwen3.8-27b"
     llm_timeout_seconds: float = 10.0
     llm_primary_timeout_seconds: float = 6.0
     llm_tokens_per_minute: int = 16_000

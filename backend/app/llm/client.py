@@ -1,6 +1,6 @@
-"""Gemini API client for Gemma 4 with a fallback model, a shared budget and cost records.
+"""Groq client with structured output, a shared budget and cost records.
 
-- Every call sends a JSON schema and validates the answer; a bad answer counts as a failure.
+- Every call requests JSON matching the task schema; invalid JSON counts as a failure.
 - Primary model first, then the fallback model, then `None`: the caller uses its code fallback.
 - A shared per-minute budget (both runs use one quota) gives priority to intake and files.
 - Each call is stored in `llm_calls` with tokens and an estimated cost; the prompt is not stored.
@@ -31,10 +31,13 @@ from app.models import LlmCall
 
 log = get_logger(__name__)
 
-API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-# Reference price for the cost estimate, USD per million tokens: Gemini 3.1 Flash-Lite list
-# price (plan §10). The free Gemma tier has no price; the portal says so.
-PRICE_IN, PRICE_OUT = 0.25, 1.50
+API = "https://api.groq.com/openai/v1/chat/completions"
+# Groq list prices in USD per million input and output tokens.
+MODEL_PRICES = {
+    "openai/gpt-oss-20b": (0.17, 0.36),
+    "openai/gpt-oss-120b": (0.33, 0.71),
+    "qwen/qwen3.8-27b": (0.80, 4.00),
+}
 
 # Share of the minute's token budget each task may still use (plan §10 priorities).
 PRIORITY_SHARE = {
@@ -46,8 +49,7 @@ PRIORITY_SHARE = {
     "second_opinion": 0.4,
 }
 
-# After a timeout or a 5xx a model is skipped for this long (Gemma 4 on the free tier is often
-# slow or down; one slow call costs more than a city minute at 9 s a minute).
+# After a timeout or 5xx, pause the model to avoid spending the case deadline on repeated failures.
 BREAKER_SECONDS = 180
 
 SYSTEM = (
@@ -151,8 +153,9 @@ class Budget:
 class LlmClient:
     def __init__(self, http: httpx.AsyncClient | None = None) -> None:
         settings = get_settings()
-        self._key = settings.google_api_key
+        self._key = settings.groq_api_key
         self._models = [m for m in (settings.llm_model, settings.llm_fallback_model) if m]
+        self._vision_models = [settings.llm_vision_model] if settings.llm_vision_model else []
         self._mode = settings.llm_mode
         self._http = http or httpx.AsyncClient(timeout=settings.llm_timeout_seconds)
         self._budget = Budget(settings.llm_tokens_per_minute, settings.llm_requests_per_minute)
@@ -191,32 +194,39 @@ class LlmClient:
         if not await self._budget.allow(task, estimate):
             log.info("llm_over_budget", task=task)
             return None
-        parts: list[dict] = [{"text": f"{prompt}\n<data>\n{safe_data}\n</data>"}]
-        for image in images or []:
-            parts.append(
-                {
-                    "inline_data": {
-                        "mime_type": "image/png",
-                        "data": base64.b64encode(image).decode(),
-                    }
-                }
-            )
+        text = f"{prompt}\n<data>\n{safe_data}\n</data>"
+        content: str | list[dict] = text
+        system = SYSTEM
+        response_format: dict = {"type": "json_object"}
+        if images:
+            system += f"\nJSON schema: {json.dumps(schema)}"
+            content = [{"type": "text", "text": text}]
+            for image in images:
+                content.append({
+                    "type": "image_url",
+                    "image_url": {"url": f"data:image/png;base64,{base64.b64encode(image).decode()}"},
+                })
+        elif schema:
+            response_format = {
+                "type": "json_schema",
+                "json_schema": {"name": "task_result", "strict": False, "schema": schema},
+            }
         body = {
-            "systemInstruction": {"parts": [{"text": SYSTEM}]},
-            "contents": [{"role": "user", "parts": parts}],
-            "generationConfig": {
-                "temperature": 0,
-                "responseMimeType": "application/json",
-                "responseJsonSchema": schema,
-            },
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": content},
+            ],
+            "temperature": 0,
+            "response_format": response_format,
         }
-        prompt_hash = hashlib.sha256(json.dumps(parts[0]).encode()).hexdigest()
+        prompt_hash = hashlib.sha256(text.encode()).hexdigest()
         records = []
-        for index, model in enumerate(self._models):
+        models = self._vision_models if images else self._models
+        for index, model in enumerate(models):
             if self._skip_until.get(model, 0) > time.monotonic():
                 continue  # it failed recently; do not spend the clock on it again yet
             started = time.monotonic()
-            limit = min(timeout, self._primary_timeout) if index == 0 else timeout
+            limit = min(timeout, self._primary_timeout) if index == 0 and not images else timeout
             status, result = await self._post(model, body, limit)
             if status in ("TIMEOUT", "NETWORK") or status.startswith("HTTP_5"):
                 self._skip_until[model] = time.monotonic() + BREAKER_SECONDS
@@ -245,10 +255,10 @@ class LlmClient:
     async def _post(self, model: str, body: dict, timeout: float) -> tuple[str, LlmResult | None]:
         try:
             response = await self._http.post(
-                API.format(model=model),
-                json=body,
+                API,
+                json={"model": model, **body},
                 timeout=timeout,
-                headers={"x-goog-api-key": self._key},
+                headers={"Authorization": f"Bearer {self._key}"},
             )
         except httpx.TimeoutException:
             return "TIMEOUT", None
@@ -256,20 +266,19 @@ class LlmClient:
             return "NETWORK", None
         if response.status_code != 200:
             return f"HTTP_{response.status_code}", None
-        payload = response.json()
-        text = "".join(
-            part.get("text", "")
-            for candidate in payload.get("candidates", [])[:1]
-            for part in candidate.get("content", {}).get("parts", [])
-            if not part.get("thought")
-        )
-        data = parse_json(text)
+        try:
+            payload = response.json()
+            text = payload["choices"][0]["message"]["content"]
+            usage = payload.get("usage") or {}
+            tokens_in = int(usage.get("prompt_tokens", 0))
+            tokens_out = int(usage.get("completion_tokens", 0))
+        except (ValueError, TypeError, KeyError, IndexError, AttributeError):
+            return "BAD_JSON", None
+        data = parse_json(text) if isinstance(text, str) else None
         if data is None:
             return "BAD_JSON", None
-        usage = payload.get("usageMetadata", {})
-        tokens_in = int(usage.get("promptTokenCount", 0))
-        tokens_out = int(usage.get("candidatesTokenCount", 0))
-        cost = (tokens_in * PRICE_IN + tokens_out * PRICE_OUT) / 1_000_000
+        price_in, price_out = MODEL_PRICES.get(model, (0, 0))
+        cost = (tokens_in * price_in + tokens_out * price_out) / 1_000_000
         return "OK", LlmResult(data, model, tokens_in, tokens_out, round(cost, 6))
 
 

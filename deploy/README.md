@@ -16,7 +16,7 @@ One VPS, one Docker Compose file: Caddy (HTTPS and the frontend), the backend, P
    EVAL_CITY_URL=
    EVAL_CITY_KEY=
    # LLM (phase 5):
-   GOOGLE_API_KEY=
+   GROQ_API_KEY=
    # Portal accounts for the submission form (passwords made only for today):
    ADMIN_EMAIL=
    ADMIN_PASSWORD=

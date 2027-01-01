@@ -6,11 +6,11 @@ import re
 import httpx
 
 from app.llm.client import mask_for_llm, unmask
-from tests.test_phase5 import FakeSession, client_with, gemini_reply
+from tests.test_phase5 import FakeSession, client_with, groq_reply
 
 
 def sent_text(request: httpx.Request) -> str:
-    return json.loads(request.content)["contents"][0]["parts"][0]["text"]
+    return json.loads(request.content)["messages"][1]["content"]
 
 
 async def test_P2_ids_and_sender_name_are_masked_and_restored(monkeypatch):
@@ -22,7 +22,7 @@ async def test_P2_ids_and_sender_name_are_masked_and_restored(monkeypatch):
         # The model answers with the aliases it was shown, as a real one would.
         return httpx.Response(
             200,
-            json=gemini_reply(
+            json=groq_reply(
                 {
                     "kind": "THEFT",
                     "transfer_ids": re.findall(r"\bTX_\d+\b", text),
