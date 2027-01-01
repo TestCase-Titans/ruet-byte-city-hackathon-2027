@@ -5,9 +5,16 @@ NB-M03 §3 with NB-C16, OH-M05 §3, SK-M01 §4. Each bank says they are a guide,
 """
 
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from app.tracing.model import CASH, AccountView, NodeResult
+
+_CITY_TZ = timezone(timedelta(hours=6))
+
+
+def _city_date(at: datetime) -> date:
+    """The date on Byte City's clock (+06:00); the database hands times back in UTC."""
+    return (at.astimezone(_CITY_TZ) if at.tzinfo else at).date()
 
 MULE = "MULE"
 HONEST = "HONEST"
@@ -148,7 +155,7 @@ def mule_score(view: AccountView, node: NodeResult, context: MuleContext) -> Sco
         if (
             view.bank == "NEON"
             and view.type.upper() == "STUDENT"
-            and context.now_city.date() <= NEON_SEMESTER_UNTIL
+            and _city_date(context.now_city) <= NEON_SEMESTER_UNTIL
             and not any(o for o in node.outflows if o.to_account == CASH)
         ):
             monthly_limit = NEON_SEMESTER_STUDENT_MONTHLY
@@ -194,7 +201,7 @@ def mule_score(view: AccountView, node: NodeResult, context: MuleContext) -> Sco
         signals["SHARED_PHONE"] = {}
     try:
         opened = date.fromisoformat(view.opened)
-        if (context.now_city.date() - opened).days < 90:
+        if (_city_date(context.now_city) - opened).days < 90:
             signals["NEW_ACCOUNT"] = {"opened": view.opened}
     except ValueError:
         opened = None
@@ -208,7 +215,7 @@ def mule_score(view: AccountView, node: NodeResult, context: MuleContext) -> Sco
     established = (
         view.type.upper() in ("BUSINESS", "AGENT")
         and opened is not None
-        and (context.now_city.date() - opened).days > 365
+        and (_city_date(context.now_city) - opened).days > 365
         and months_both_ways >= 3
     )
     if established:
