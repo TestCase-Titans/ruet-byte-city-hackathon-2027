@@ -135,25 +135,25 @@ export default function Layout({ me, children }: { me: Me; children: ReactNode }
   const title = PAGE_TITLES.find(([prefix]) => location.pathname.startsWith(prefix))?.[1] ?? "";
 
   const sidebar = (
-    <div className="flex h-full flex-col bg-slate-950 text-slate-300">
+    <div className="flex h-full flex-col border-r border-slate-200 bg-white text-slate-600">
       <div className="flex items-center gap-3 px-5 py-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 shadow-lg shadow-amber-500/20">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 shadow-sm shadow-amber-500/30">
           <SunIcon className="h-5 w-5" />
         </div>
         <div className="leading-tight">
-          <div className="text-[15px] font-semibold text-white">Golden Hour</div>
-          <div className="text-[11px] text-slate-500">Cross-bank fraud response</div>
+          <div className="text-[15px] font-semibold text-slate-900">Golden Hour</div>
+          <div className="text-[11px] text-slate-400">Cross-bank fraud response</div>
         </div>
       </div>
 
-      <div className="mx-3 mb-3 rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2.5">
-        <div className="text-[11px] uppercase tracking-wider text-slate-500">
+      <div className="mx-3 mb-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+        <div className="text-[11px] uppercase tracking-wider text-slate-400">
           {isAdmin ? "Workspace" : "Bank portal"}
         </div>
-        <div className="mt-0.5 flex items-center gap-2 text-sm font-medium text-white">
+        <div className="mt-0.5 flex items-center gap-2 text-sm font-medium text-slate-900">
           {isAdmin ? (
             <>
-              <ShieldIcon className="h-4 w-4 text-amber-400" /> Admin panel
+              <ShieldIcon className="h-4 w-4 text-amber-500" /> Admin panel
             </>
           ) : (
             <>
@@ -166,7 +166,7 @@ export default function Layout({ me, children }: { me: Me; children: ReactNode }
       <nav className="sidebar-scroll flex-1 space-y-5 overflow-y-auto px-3 py-2">
         {groups.map((group) => (
           <div key={group.title}>
-            <div className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <div className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               {group.title}
             </div>
             <ul className="space-y-0.5">
@@ -177,14 +177,14 @@ export default function Layout({ me, children }: { me: Me; children: ReactNode }
                     className={({ isActive }) =>
                       `group flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition-colors ${
                         isActive
-                          ? "bg-slate-800 text-white shadow-inner"
-                          : "text-slate-400 hover:bg-slate-900 hover:text-slate-100"
+                          ? "bg-amber-50 font-medium text-slate-900 ring-1 ring-inset ring-amber-200"
+                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                       }`
                     }
                   >
                     {({ isActive }) => (
                       <>
-                        <span className={isActive ? "text-amber-400" : "text-slate-500 group-hover:text-slate-300"}>
+                        <span className={isActive ? "text-amber-600" : "text-slate-400 group-hover:text-slate-600"}>
                           {item.icon}
                         </span>
                         <span className="flex-1">{item.label}</span>
@@ -192,10 +192,10 @@ export default function Layout({ me, children }: { me: Me; children: ReactNode }
                           <span
                             className={`min-w-5 rounded-full px-1.5 py-px text-center text-[11px] font-semibold ${
                               item.badgeTone === "red"
-                                ? "bg-red-500/90 text-white"
+                                ? "bg-red-500 text-white"
                                 : item.badgeTone === "amber"
-                                  ? "bg-amber-400/90 text-slate-950"
-                                  : "bg-slate-700 text-slate-200"
+                                  ? "bg-amber-400 text-slate-950"
+                                  : "bg-slate-200 text-slate-700"
                             }`}
                           >
                             {item.badge}
@@ -211,21 +211,21 @@ export default function Layout({ me, children }: { me: Me; children: ReactNode }
         ))}
       </nav>
 
-      <div className="border-t border-slate-800 p-3">
+      <div className="border-t border-slate-200 p-3">
         <div className="flex items-center gap-3 rounded-lg px-2 py-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-semibold uppercase text-slate-200">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold uppercase text-slate-600">
             {me.email.slice(0, 2)}
           </div>
           <div className="min-w-0 flex-1 leading-tight">
-            <div className="truncate text-sm text-slate-200" title={me.email}>
+            <div className="truncate text-sm text-slate-800" title={me.email}>
               {me.email}
             </div>
-            <div className="text-[11px] text-slate-500">{isAdmin ? "Administrator" : `${me.bank} fraud officer`}</div>
+            <div className="text-[11px] text-slate-400">{isAdmin ? "Administrator" : `${me.bank} fraud officer`}</div>
           </div>
           <button
             onClick={signOut}
             title="Sign out"
-            className="rounded-md p-1.5 text-slate-500 hover:bg-slate-800 hover:text-slate-200"
+            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           >
             <LogoutIcon />
           </button>
@@ -242,7 +242,7 @@ export default function Layout({ me, children }: { me: Me; children: ReactNode }
       {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-slate-950/50" onClick={() => setMobileOpen(false)} />
+          <div className="absolute inset-0 bg-slate-900/30" onClick={() => setMobileOpen(false)} />
           <aside className="absolute inset-y-0 left-0 w-72 shadow-xl">{sidebar}</aside>
           <button
             className="absolute left-[19rem] top-4 rounded-full bg-white p-2 text-slate-700 shadow"
