@@ -3,7 +3,8 @@ import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { api } from "../api/client";
-import { Button, ErrorNote } from "../components/ui";
+import AuthShell from "../components/AuthShell";
+import { Button, ErrorNote, Field, inputClass } from "../components/ui";
 
 export default function Login() {
   const queryClient = useQueryClient();
@@ -27,20 +28,46 @@ export default function Login() {
   }
 
   return (
-    <div className="mx-auto mt-24 max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="mb-1 text-xl font-bold">Golden Hour</h1>
-      <p className="mb-4 text-sm text-slate-500">Sign in to the admin panel or your bank's portal.</p>
-      <form onSubmit={submit} className="space-y-3">
-        <input className="w-full rounded border px-3 py-2" type="email" placeholder="Email" value={email}
-          onChange={(e) => setEmail(e.target.value)} required />
-        <input className="w-full rounded border px-3 py-2" type="password" placeholder="Password" value={password}
-          onChange={(e) => setPassword(e.target.value)} required />
+    <AuthShell>
+      <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
+      <p className="mt-1 text-sm text-slate-500">To the admin panel, or to your bank's fraud portal.</p>
+      <form onSubmit={submit} className="mt-8 space-y-4">
+        <Field label="Email">
+          <input
+            className={inputClass}
+            type="email"
+            autoComplete="username"
+            placeholder="officer@bank.example"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoFocus
+          />
+        </Field>
+        <Field label="Password">
+          <input
+            className={inputClass}
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </Field>
         <ErrorNote error={error} />
-        <Button type="submit" disabled={busy} className="w-full">Sign in</Button>
+        <Button type="submit" disabled={busy} className="w-full py-2.5">
+          {busy ? "Signing in…" : "Sign in"}
+        </Button>
       </form>
-      <p className="mt-4 text-sm text-slate-500">
-        A bank officer without an account? <Link className="underline" to="/signup">Sign up</Link>
-      </p>
-    </div>
+      <div className="mt-8 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
+        <div className="font-medium text-slate-700">New bank officer?</div>
+        <p className="mt-0.5 text-slate-500">
+          Request access for your bank. The Golden Hour admin approves it before you see any case.
+        </p>
+        <Link className="mt-2 inline-block font-medium text-amber-700 hover:text-amber-600" to="/signup">
+          Request access →
+        </Link>
+      </div>
+    </AuthShell>
   );
 }

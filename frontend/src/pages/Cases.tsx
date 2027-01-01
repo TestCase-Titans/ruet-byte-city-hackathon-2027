@@ -1,68 +1,137 @@
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
-import { api, LIVE_MS } from "../api/client";
-import type { CaseSummary } from "../api/types";
-import { Card, clock, ErrorNote, Pill, taka, UrgencyBadge } from "../components/ui";
+import type { Me } from "../api/types";
+import CaseTable from "../components/CaseTable";
+import { SearchIcon } from "../components/icons";
+import { Card, ErrorNote, inputClass, LoadingRows, PageHeader, selectClass, Tabs } from "../components/ui";
+import { BANKS } from "../lib/banks";
+import { isOpen, useCases } from "../lib/queries";
 
-export default function Cases() {
-  const cases = useQuery({
-    queryKey: ["cases"],
-    queryFn: () => api.get<CaseSummary[]>("/cases"),
-    refetchInterval: LIVE_MS,
-  });
+type View = "attention" | "open" | "closed" | "all";
+
+export default function Cases({ me }: { me: Me }) {
+  const cases = useCases();
+  const [params, setParams] = useSearchParams();
+  const view = (params.get("view") as View) ?? "attention";
+  const [query, setQuery] = useState("");
+  const [bank, setBank] = useState("");
+  const [kind, setKind] = useState("");
+  const [run, setRun] = useState("");
+
+  const rows = cases.data ?? [];
+  const runs = useMemo(() => Array.from(new Set(rows.map((row) => row.run.city_run_id).filter(Boolean))) as string[], [rows]);
+  const kinds = useMemo(() => Array.from(new Set(rows.map((row) => row.kind))), [rows]);
+
+  const needsAttention = rows.filter((row) => isOpen(row) && row.urgency.level !== "LOW");
+  const open = rows.filter(isOpen);
+  const closed = rows.filter((row) => !isOpen(row));
+  const byView = { attention: needsAttention, open, closed, all: rows }[view] ?? rows;
+
+  const q = query.trim().toLowerCase();
+  const shown = byView.filter(
+    (row) =>
+      (!bank || row.banks_involved.includes(bank)) &&
+      (!kind || row.kind === kind) &&
+      (!run || row.run.city_run_id === run) &&
+      (!q ||
+        [row.city_case_id, row.case_uid, row.outcome, row.urgency.why]
+          .filter(Boolean)
+          .some((field) => String(field).toLowerCase().includes(q))),
+  );
+
+  const setView = (next: View) => setParams(next === "attention" ? {} : { view: next }, { replace: true });
+  const filtered = Boolean(q || bank || kind || run);
 
   return (
-    <Card title="Cases" right={<span className="text-xs text-slate-400">Urgent first · updates every 3 s</span>}>
+    <>
+      <PageHeader
+        title="Cases"
+        subtitle={
+          me.role === "ADMIN"
+            ? "Every case the AI opened, across all banks. Urgent and unsure ones come first."
+            : `Cases that involve ${me.bank}: your customers, and accounts at your bank that stolen money reached.`
+        }
+      />
       <ErrorNote error={cases.error} />
-      <table className="w-full text-sm">
-        <thead className="text-left text-xs uppercase text-slate-500">
-          <tr>
-            <th className="py-2">Case</th>
-            <th>Run</th>
-            <th>Opened (city)</th>
-            <th>Banks</th>
-            <th>Stolen</th>
-            <th>Frozen</th>
-            <th>State</th>
-            <th>Attention</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(cases.data ?? []).map((row) => (
-            <tr key={row.case_uid} className="border-t border-slate-100 hover:bg-slate-50">
-              <td className="py-2">
-                <Link className="font-medium underline" to={`/cases/${row.case_uid}`}>
-                  {row.city_case_id ?? "–"}
-                </Link>{" "}
-                <span className="text-xs text-slate-400">{row.kind}</span>
-                {row.linked_count > 0 && (
-                  <span
-                    className="ml-1 rounded bg-violet-100 px-1.5 text-xs text-violet-800"
-                    title="Stolen money of another case reached the same account"
-                  >
-                    linked {row.linked_count}
-                  </span>
-                )}
-              </td>
-              <td>{row.run.city_run_id}</td>
-              <td>{clock(row.opened_at_city)}</td>
-              <td>{row.banks_involved.join(", ")}</td>
-              <td>{taka(row.stolen)}</td>
-              <td>{taka(row.frozen_permanent)}</td>
-              <td>
-                <Pill value={row.outcome ?? row.state} />
-              </td>
-              <td>{row.state !== "CLOSED" && <UrgencyBadge level={row.urgency.level} why={row.urgency.why} />}</td>
-            </tr>
-          ))}
-          {cases.data?.length === 0 && (
-            <tr>
-              <td colSpan={8} className="py-6 text-center text-slate-400">No cases yet.</td>
-            </tr>
+      <Card padded={false}>
+        <div className="px-5 pt-2">
+          <Tabs
+            value={view}
+            onChange={setView}
+            tabs={[
+              { id: "attention", label: "Needs attention", count: needsAttention.length, tone: needsAttention.length ? "red" : undefined },
+              { id: "open", label: "Open", count: open.length },
+              { id: "closed", label: "Closed", count: closed.length },
+              { id: "all", label: "All", count: rows.length },
+            ]}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-3">
+          <div className="relative min-w-56 flex-1">
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              className={`${inputClass} pl-9`}
+              placeholder="Search by case id, outcome or reason"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          {me.role === "ADMIN" && (
+            <select className={selectClass} value={bank} onChange={(e) => setBank(e.target.value)}>
+              <option value="">All banks</option>
+              {BANKS.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
           )}
-        </tbody>
-      </table>
-    </Card>
+          <select className={selectClass} value={kind} onChange={(e) => setKind(e.target.value)}>
+            <option value="">All kinds</option>
+            {kinds.map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+          {runs.length > 1 && (
+            <select className={selectClass} value={run} onChange={(e) => setRun(e.target.value)}>
+              <option value="">All runs</option>
+              {runs.map((r) => (
+                <option key={r}>{r}</option>
+              ))}
+            </select>
+          )}
+          {filtered && (
+            <button
+              className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              onClick={() => {
+                setQuery("");
+                setBank("");
+                setKind("");
+                setRun("");
+              }}
+            >
+              Clear filters
+            </button>
+          )}
+          <span className="ml-auto text-xs text-slate-400">
+            {shown.length} of {rows.length}
+          </span>
+        </div>
+        {cases.isLoading ? (
+          <LoadingRows />
+        ) : (
+          <CaseTable
+            rows={shown}
+            emptyTitle={view === "attention" && !filtered ? "Nothing needs attention" : "No matching cases"}
+            emptyHint={
+              view === "attention" && !filtered
+                ? "The AI is handling every open case with confidence. Check Open or All to see them."
+                : "Try another tab or clear the filters."
+            }
+          />
+        )}
+      </Card>
+    </>
   );
 }
