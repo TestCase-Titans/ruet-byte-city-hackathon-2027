@@ -1,0 +1,126 @@
+RUET HACKATHON - TECHNICAL STACK HANDOVER
+
+Infrastructure: 8GB RAM, 6 Core CPU, 120GB SSD VPS + Subdomain
+
+
+1. CORE STACK (VPS)
+
+- Frontend: React + Vite + TypeScript
+- UI: Tailwind CSS + shadcn/ui
+- Backend: Python FastAPI
+- Database: PostgreSQL
+- ORM: SQLAlchemy + Alembic
+- Authentication: JWT + RBAC
+- Background Jobs: PostgreSQL Queue + Python Workers
+- Real-time Updates: Server-Sent Events (SSE)
+- Deployment: Docker Compose
+- Reverse Proxy + HTTPS: Caddy
+
+
+2. EXTERNAL APIs
+
+- LLM: Gemma 4 31B hosted by Google AI Studio
+- Model ID: gemma-4-31b-it
+- SDK: google-genai
+- Bank Operations: Byte City API
+
+Check LLM rate limits and vision support early.
+
+
+3. AI AND DOCUMENT PROCESSING
+
+- Language Understanding: Gemma 4 31B
+- Structured Output Validation: Pydantic
+- PDF Text Extraction: PyMuPDF
+- Scanned PDF OCR: Tesseract (ben+eng)
+- Difficult Scans: Multimodal LLM fallback
+- Document Retrieval: BM25 (rank-bm25)
+- Policy Engine: Structured JSON + Python rules
+- Transaction Tracing: NetworkX
+- Fraud Decisions: Hybrid LLM + Deterministic Logic
+
+Preprocess all bank documents before deployment.
+Store extracted text, policies, document IDs and dates in PostgreSQL.
+Handle runtime policy changes separately per run.
+Avoid unnecessary LLM calls.
+
+
+4. RELIABILITY AND MONITORING
+
+- httpx: Async API requests
+- Tenacity: Controlled retries and exponential backoff
+- structlog: Structured and sanitized logging
+- PostgreSQL: Persistent queue, audit trails, restart recovery
+- Docker: Health checks and restart policies
+- Custom Admin Dashboard: Latency, failures, pending jobs, costs
+
+Skip Grafana, Jaeger, Sentry, Redis and vector databases for now.
+
+
+5. FRONTEND TOOLS
+
+- React Flow: Interactive money movement graph
+- Recharts: Analytics and cost dashboards
+- TanStack Query: API state management
+- Lucide React: Icons
+- SSE: Real-time investigation updates
+
+
+6. OPTIONAL FEATURES (8 BONUS MARKS)
+
++2 Linked Cases
+   SQL-based shared criminal account detection.
+
++2 Money Map
+   NetworkX + React Flow for transaction visualization.
+
++2 Officer Corrections
+   Store feedback and apply relevant corrections to future cases.
+
++2 Private Logs
+   Centralized sensitive data redaction.
+
+
+7. ADDITIONAL NICE-TO-HAVES
+
+- Live investigation timeline
+- Evidence and policy citation viewer
+- Temporary freeze expiry countdown
+- Decision confidence and uncertainty indicators
+- Per-case LLM token and cost breakdown
+- System health and failed-action dashboard
+- Real-time fraud analytics
+- Case replay using stored audit records
+
+
+8. CRITICAL ENGINEERING REQUIREMENTS
+
+- Persist incoming events and return HTTP 200 within 5 seconds.
+- Process cases asynchronously and concurrently.
+- Deduplicate events and prevent duplicate financial actions.
+- Support two simultaneous runs with isolated state.
+- Separate Test Runner and Evaluator records.
+- Recover unfinished work after backend restart.
+- Verify ambiguous API outcomes before retrying.
+- Enforce bank-level data isolation server-side.
+- Validate caller identity and account ownership.
+- Treat incoming messages and documents as untrusted data.
+- Keep freeze/release authorization under deterministic rules.
+- Keep all case handling autonomous.
+- Maintain persistent, chronological audit records.
+- Test full scenarios at 9 seconds per city minute.
+- Deploy early and test restart recovery.
+
+
+9. DEPLOYMENT STRATEGY
+
+- Single GitHub monorepo.
+- Docker Compose-based deployment.
+- Persistent PostgreSQL volumes.
+- Environment variables for API keys and configuration.
+- Caddy for automatic HTTPS.
+- Limit concurrent OCR jobs.
+- Only two external runtime dependencies:
+  Google AI Studio API and Byte City API.
+
+Everything else runs on our VPS.
