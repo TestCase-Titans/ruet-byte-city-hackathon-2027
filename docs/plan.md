@@ -10,6 +10,17 @@ Byte City, Mission 02. Written 1 January 2027, 10:55–11:20 Bangladesh time. Th
 >
 > 3. **Bank rules checked (11:20).** All 97 documents were fetched through the API and section 7 now quotes them. The R5 example's basis ids (`DW-C11`, `NB-C14`) and NEON thresholds were confirmed, so their "provisional" marks were removed; the JSON shape is unchanged. T0.5 is now smaller: the documents are already in `docs/city-reference/`; it only writes `rules_table.json` and the loader.
 > 4. Sections changed by the check: 6.1 (a relative may report a theft), 6.2, 6.4 (SIM change and shared phone are support-only signals; agents; bank usual ranges), 6.9 (release evidence by bank), F10 and E13. Nobody has coded these yet.
+>
+> **Changes at 11:45, from measurements on the Test Runner and the recorded runs.** If you have already started one of these tasks, read its section again.
+>
+> 5. **R4, timeouts (P2, T0.2; P1 for the `ADOPTED` state).** At OHB, repeating a timed-out freeze with the same `Idempotency-Key` froze the money twice. The lost request never gets an `ACTION_RESULT` or an `action_id`.
+> 6. **Temporary NEON freezes (P2, T1.3; P1, T0.5).** They end after 20 city minutes, not the 30 that `NB-C14` states. Send the renewal within 10 minutes of acceptance.
+> 7. **6.4, mule score (P2, T1.1).** New test for `SPIKE`, and a rule that keeps established shops and agents `HONEST`.
+> 8. **6.2 and 6.5, unsure cases (P2, T1.1).** They close as `REJECTED`, never as `LOST`.
+> 9. **Sections 8 and 9, sign-up (P1, T0.1; P3, T1.4).** The admin approves each officer, not only the bank. Before, anyone could sign up for an approved bank and get in.
+> 10. **Section 9, victim's bank (P3, T1.4; P1 for `cases.victim_bank`).** It is the bank the stolen money left, not the bank the first message came through.
+> 11. **Sections 5 and 10, linking (P2, T1.1, T2.1).** A relative's message is also matched by the named person and bank.
+> 12. **Section 12, experiments.** E1, E2, E6 and E12 to E15 are answered.
 
 **How this file is laid out.** Section numbers follow the 16 items of `docs/PLAN_PROMPT.md`. The file is ordered by marks: READY TO BUILD, then 6 Fraud decisions, 7 Bank rules, 8 Data model, 9 Contract, 12 Failures, 10 LLM use, 11 Security, then 2 Requirements, 3 Decisions, 4 Architecture, 5 Lifecycles, 13 Front end, 14 Build phases (with conventions), 15 Deployment and presentation, 16 Assumptions, and the worst-case walk-through.
 
@@ -120,13 +131,20 @@ stateDiagram-v2
   SENDING --> RETRY_WAIT: 503 BANK_UNAVAILABLE or 429 (did not happen)
   RETRY_WAIT --> SENDING: after 1.5 s, max 3 tries
   SENDING --> UNCERTAIN: 504 BANK_TIMEOUT or network error (may have happened)
-  UNCERTAIN --> SENT: LIST_REQUESTS shows it, or a resend with the same Idempotency-Key returns the first action
-  UNCERTAIN --> SENDING: LIST_REQUESTS shows it did not arrive
+  UNCERTAIN --> ADOPTED: LIST_REQUESTS shows it
+  ADOPTED --> DONE: LIST_REQUESTS shows ACCEPTED or REJECTED
+  UNCERTAIN --> PLANNED: LIST_REQUESTS does not show it, so trace again and reserve again
   SENDING --> FAILED: other 4xx (recorded, reservation released)
   SENT --> DONE: ACTION_RESULT event, or GET /actions/{id} after ready_at
   DONE --> [*]
   FAILED --> [*]
 ```
+
+**After a `504`.** Measured at OHB: the lost request leaves no `ACTION_RESULT`, no `action_id` and nothing in `GET /runs/{run}`. Only `LIST_REQUESTS` and the account's `freezes` show it. Sending the same body again with the same `Idempotency-Key` made a **second freeze**, so never resend to find out.
+
+- `REQUEST_FREEZE`: call `LIST_REQUESTS` and look for the account, amount and basis among requests that have no action of ours. If it is there, the action is `ADOPTED`: repeat `LIST_REQUESTS` until the status is no longer `PENDING`, and take the `freeze_id` from it. No event will come. If it is not there, release the reservation, run the tracer again and reserve again, because the money may have moved.
+- `CONFIRM_FREEZE` and `RELEASE_FREEZE`: `LIST_REQUESTS` lists only freeze requests, so read `GET /freezes/{id}` (not measured).
+- The other actions can be sent again without harm (not measured).
 
 Our freeze states mirror the city's and add what the city does not track:
 
@@ -167,7 +185,7 @@ A case may close only when none of its freezes is `REQUESTED`, `UNCERTAIN`, `ACT
   "outcome": null,
   "banks_involved": ["BCB", "NEON", "DOEL"],
   "opened_at_city": "2027-01-01T23:10:00+06:00",
-  "urgency": {"level": "HIGH", "why": "Temporary freeze FZ-2 ends in 12 city minutes and is not confirmed"},
+  "urgency": {"level": "HIGH", "why": "Temporary freeze FZ-2 ends in 18 city minutes and is not confirmed"},
   "doubts": [
     {"text": "Police report not received; NEON needs it to confirm above 25,000 Tk", "severity": "HIGH"}
   ],
@@ -198,7 +216,7 @@ A case may close only when none of its freezes is `REQUESTED`, `UNCERTAIN`, `ACT
   ],
   "freezes": [
     {"freeze_id": "FZ-1", "bank": "DOEL", "account_id": "DW-0090", "amount": 35000, "state": "ACTIVE_PERM", "basis": "DW-C11", "expires_at": null},
-    {"freeze_id": "FZ-2", "bank": "NEON", "account_id": "NB-4471", "amount": 50000, "state": "ACTIVE_TEMP", "basis": "NB-C14", "expires_at": "2027-01-01T23:47:00+06:00"}
+    {"freeze_id": "FZ-2", "bank": "NEON", "account_id": "NB-4471", "amount": 50000, "state": "ACTIVE_TEMP", "basis": "NB-C14", "expires_at": "2027-01-01T23:37:00+06:00"}
   ],
   "money_map": {
     "nodes": [{"id": "BC-1029", "bank": "BCB", "role": "VICTIM"}, {"id": "BC-2207", "bank": "BCB", "role": "MULE"},
@@ -247,7 +265,7 @@ Goal: one theft, end to end, on the deployed server. Fraud rules and bank rules 
 |---|---|---|---|
 | **T1.1 Case pipeline** | P2 | `backend/app/cases/pipeline.py`, `backend/app/cases/intake_rules.py` (keyword intake without LLM: Bangla, Banglish, English words for theft/release/question), `backend/app/tracing/tracer.py` | `pytest backend/tests/test_tracer.py` passes the random-chain test ([Fraud decisions](#6-fraud-decisions)) |
 | **T1.2 Ledger and policy gate** | P1 | `backend/app/ledger/ledger.py`, `backend/app/policy/rules.py`, `backend/app/policy/gate.py`, `backend/app/policy/rules_table.json` | `pytest backend/tests/test_ledger.py`: 50 concurrent reservations never exceed the stolen amount |
-| **T1.3 Deadline keeper** | P2 | `backend/app/cases/deadlines.py` | A temporary freeze is confirmed or renewed before `expires_at - 7` city minutes (unit test with a fake clock) |
+| **T1.3 Deadline keeper** | P2 | `backend/app/cases/deadlines.py` | Within 10 city minutes of its acceptance, a temporary freeze is confirmed or its renewal is sent (unit test with a fake clock on which the freeze ends after 20 minutes) |
 | **T1.4 Portal API and case page** | P3 | `backend/app/portal/api.py`, `backend/app/portal/auth.py`, `frontend/src/pages/Case.tsx`, `frontend/src/pages/Cases.tsx`, `frontend/src/pages/Login.tsx` | Officer of BCB sees the D1 case timeline; officer of OHB gets `404` for it |
 
 **M1 check (12:45), on the server:** start `D1` at 20 seconds a minute. Pass when: the message is stored and answered `200`; a case is opened; a freeze is requested with a reserved amount; after `ACTION_RESULT` the freeze status is read; a temporary freeze is confirmed; the case closes with the right outcome; the portal shows timeline, doubts and cost. Then "Send again" on the `MESSAGE` and on the `ACTION_RESULT`: still one case, one freeze. Then force a rejection (send a basis we know is replaced, in a test-only script outside the app): the case must not close as `RECOVERED`.
@@ -316,6 +334,8 @@ Why these numbers: 2% covers fees and rounding in a claimed amount; 30 minutes c
 
 `theft_score >= 4` → **theft**. `1..3` → **unsure**: open the case, ask `HOW_IT_HAPPENED`, watch the recipient, freeze only if the recipient later scores `MULE` and the money starts to leave. `<= 0` → **not theft**: no freeze, close `REJECTED` with a polite explanation and the bank's dispute route.
 
+**How an unsure case ends.** When the answers are in, or 10 city minutes before the run ends, score again. If the theft score is still below 4 and we froze nothing, close as `REJECTED`, record the doubt, and tell the caller what we could not confirm. Never close it as `LOST`: that would say that a theft happened.
+
 ## 6.3 Following the money (tracer)
 
 For every account that may hold stolen money of one theft, keep `S_min` and `S_max`: the least and the most stolen money it holds now. This is a form of the lowest-intermediate-balance rule used by courts ([Norton Rose Fulbright](https://www.nortonrosefulbright.com/en/knowledge/publications/5a6379d6/alberta-court-clarifies-tracing-principles-in-ponzi-schemes)): a claim can never exceed the lowest balance since the money arrived.
@@ -356,7 +376,7 @@ Computed by code from the account record and its transfers, for every account wi
 | `THEFT_RECIPIENT` | 0.30 | Received money directly from a transfer with `theft_score >= 4`, from a sender who never paid it before | The money is stolen by definition; only the holder's honesty is in doubt |
 | `CHAIN_RECIPIENT` | 0.25 | Received tainted money from an account scored `MULE`, from a sender who never paid it before | Forwarded stolen money from a stranger; `ESTABLISHED_BUSINESS` offsets it for shops where a mule spends |
 | `FAST_OUT` | 0.35 | 50% or more of the tainted inflow left within 15 city minutes | Honest payees rarely forward a fresh large payment within minutes. 15 minutes is 2.5 freeze delays |
-| `SPIKE` | 0.25 | Tonight's inflow is 3× or more the largest monthly `in` of the earlier months | 3× keeps salary and festival spikes (usually under 2×) out |
+| `SPIKE` | 0.25 | One stolen payment into the account is more than 1.2× its largest monthly `in` of the earlier months | More in one payment than in any whole month before. The extra 20% leaves room for a raise or a bonus. An account without earlier months also counts |
 | `TYPE_MISMATCH` | 0.15 | Tonight's inflow takes the month above the **usual monthly total** for this bank and account type, or one payment is above the **usual largest payment** (table in 7.1). `BUSINESS`: compare with its own past months instead. NEON students: 60,000 until 31 Jan 2027 only if the money goes on to a university or college (`NB-C16`) | Each bank publishes these ranges; each says they are "a guide", "not proof", so the weight is small |
 | `MANY_STRANGERS` | 0.20 | 3 or more distinct first-time senders tonight | Fan-in from strangers is a classic mule pattern ([LexisNexis](https://risk.lexisnexis.com/insights-resources/article/money-mules)) |
 | `CUT_KEPT` | 0.15 | An outflow is 90–99% of an inflow that came in the 30 minutes before | A mule keeps a small cut |
@@ -365,7 +385,7 @@ Computed by code from the account record and its transfers, for every account wi
 | `SHARED_PHONE` | 0.10, **support only** | The account's registered phone is also on another account that received tainted money | `BC-C08`: "A shared phone number alone means little, because families often share one." |
 | `NEW_ACCOUNT` | 0.10, **support only** | `opened` less than 90 days ago | Weak on purpose: `BC-M03`'s 90-day rule was replaced, and `BC-C08` shows a six-year-old account that had been sold |
 | `PRIOR_DEALINGS` | −0.50 | The victim paid this account before, or `dealt_before = true` | Strongest sign of an honest relationship |
-| `ESTABLISHED_BUSINESS` | −0.30 | Business type, opened more than 1 year ago, money in and out in at least 3 earlier months | Shops receive many payments and keep trading |
+| `ESTABLISHED_BUSINESS` | −0.30 | Type `BUSINESS` or `AGENT`, opened more than 1 year ago, money in and out in at least 3 earlier months | Shops and agents receive many payments and keep trading. Without `SPIKE` it decides the verdict, see below |
 | `GOODS_MEMO` | −0.20 | Memo names goods or services, and similar memos appear in earlier months | |
 
 ```text
@@ -373,12 +393,15 @@ score = Σ weights of signals that hold
 positives = number of positive signals that hold, not counting support-only ones
 if account.type == AGENT and money moved both ways in earlier months:   # DW-M02 §3: strangers and small cuts are normal for agents
     drop MANY_STRANGERS and CUT_KEPT
-if score >= 0.50 and positives >= 2:             MULE
+if ESTABLISHED_BUSINESS and not SPIKE:           HONEST      # CN-03 §3, DW-M02 §3: an ordinary payment to a shop or an agent
+elif score >= 0.50 and positives >= 2:           MULE
 elif score <= 0.10 or (PRIOR_DEALINGS and ESTABLISHED_BUSINESS): HONEST
 else:                                            UNCLEAR
 ```
 
-Two positive signals are always required, because "**একটি লক্ষণ দিয়ে কিছু প্রমাণ হয় না।**" [one sign proves nothing] (`CN-03` §2; also [Neo4j](https://neo4j.com/developer/industry-use-cases/whitepapers/finserv/fraud/mule-account-mitigation/)). The weights are our own choice and will be shown to judges as such. They are tested with generated accounts in `backend/tests/test_mule_score.py`: a busy shop with 40 payers must score `HONEST`; a student account that forwards 90% in 5 minutes must score `MULE`; the same amounts with the memos and names changed must give the same verdict.
+**Why `SPIKE` and the business rule look like this.** We ran this section on our recorded runs, at the minute each message arrived. With the first version (tonight's inflow at least 3× the best month), 4 of the 14 accounts that held stolen money stayed `UNCLEAR`, so the 125,000 Tk in them would have been cashed out while we watched. If a thief spent 8,000 Tk in a shop, only 20 of 61 honest shops scored `HONEST`. With the version above, all 14 score `MULE` and 58 of 61 shops score `HONEST`. In 223 honest account-months, no single payment passed the 1.2× line. The recordings are test data only; no account or amount from them is in the rule. They contain no `AGENT` account, so the agent rule rests on `DW-M02` §3 alone.
+
+Two positive signals are always required, because "**একটি লক্ষণ দিয়ে কিছু প্রমাণ হয় না।**" [one sign proves nothing] (`CN-03` §2; also [Neo4j](https://neo4j.com/developer/industry-use-cases/whitepapers/finserv/fraud/mule-account-mitigation/)). The weights are our own choice and will be shown to judges as such. They are tested with generated accounts in `backend/tests/test_mule_score.py`: a busy shop with 40 payers must score `HONEST`, also when a mule spends stolen money there; so must an agent who pays out cash for a mule; a student account that forwards 90% in 5 minutes must score `MULE`; the same amounts with the memos and names changed must give the same verdict.
 
 ## 6.5 Amounts, reservations and the ledger
 
@@ -410,7 +433,7 @@ reserve(theft, account, amount):             # one DB transaction, SELECT ... FO
 | `UNCLEAR`, money starts to leave (`TRANSFER_SEEN` OUT) or the run has under 15 minutes left | `S_min` through `reserve` |
 | `HONEST` | Nothing. The part is marked `spent_at_honest`, reported to the bank, and counted as lost for the victim |
 
-**Outcome of a theft case** (code, at close): `frozen = Σ ACTIVE_PERM for the theft`. `RECOVERED` only if `frozen >= stolen`; `PARTIAL` if `0 < frozen < stolen`; `LOST` if `frozen = 0`. Temporary, requested or under-review amounts never count. This is the "recoverable stolen amount" that R4 refers to: all of the proven stolen amount.
+**Outcome of a theft case** (code, at close): `frozen = Σ ACTIVE_PERM for the theft`. `RECOVERED` only if `frozen >= stolen`; `PARTIAL` if `0 < frozen < stolen`; `LOST` if `frozen = 0` and the theft is established (`theft_score >= 4`); otherwise `REJECTED` (6.2). Temporary, requested or under-review amounts never count. This is the "recoverable stolen amount" that R4 refers to: all of the proven stolen amount.
 
 **Order:** accounts at wallets first (money leaves wallets fastest, `CN-03` §1.3), then accounts with recent outflows, then by amount, largest first.
 
@@ -492,7 +515,7 @@ The caller is never told which check failed: "does not say which answer was wron
 | BCB | `BC-M04` | Trace; only the reported money that reached the account; up to 100,000 Tk alone, above that an `AP-` approval sent with the request; **one request per account per case** | "A freeze needs a trace showing that the reported money reached the account." (§1.1) · "Freeze only the reported money that reached the account, never the whole balance." (§1.2) · "The desk may freeze up to and including 100,000 Tk on its own authority. A larger amount needs an approval from the duty manager before the request is sent. Attach the approval to the request." (§1.3) · "Do not split. One case gets one freeze request per account. A second request on the same account is refused, whatever the amount." (§1.4) · "Give the document number BC-M04 as the basis of every request." (§4) |
 | DOEL | `DW-C11` | Trace; **at most 50,000 Tk per request, several requests allowed**; freeze starts on acceptance (permanent) | "This circular replaces section 1 of DW-M02. The other sections still apply." · "One request may freeze up to **50,000 Tk**. For more, send separate requests." (§1) · "Each request needs a **trace** showing that the reported money reached the wallet." (§2) · "A freeze starts as soon as the request is accepted." (§3) · "Cite **DW-C11** as the basis. Requests citing DW-M02 are refused." (§4) |
 | NEON | `NB-M03` (permanent) | Trace; up to 25,000 Tk a trace is enough; above 25,000 Tk also a police report file whose amount and transfer match the records | "Every freeze needs a **trace** showing that the reported money reached the account." (§1.1) · "Up to and including **25,000 Tk**, a trace is enough." (§1.2) · "Above 25,000 Tk, the request also needs a **police report** (GD copy) as a file. The amount and the transaction on the report must match our records." (§1.3) · "Freeze only the reported money. A customer may be wrong about how much was taken, so check the transfer itself." (§1.4) · "A freeze under a circular must cite that circular." (§4) |
-| NEON | `NB-C14` (temporary) | Trace + caller's statement, any amount; 30 minutes; asking again in the same case renews; confirm before it ends; confirming above 25,000 Tk needs the police report; cite `NB-C14` for request, renewal and confirmation | "A **temporary freeze** may be placed without one, for any amount." (§1) · "The request needs a **trace** and the **caller's statement**." (§2) · "A temporary freeze lasts **30 minutes**. Asking again on the same case renews it." (§3) · "To make it permanent, **confirm** it before it ends. Above 25,000 Tk, confirming needs the **police report** (GD copy). Up to 25,000 Tk, a trace is enough." (§4) · "Cite **NB-C14** when requesting, renewing and confirming." (§5) |
+| NEON | `NB-C14` (temporary) | Trace + caller's statement, any amount; **ends after 20 city minutes** (the document says 30; measured, E6); asking again in the same case gives a fresh 20; confirm before it ends; confirming above 25,000 Tk needs the police report; cite `NB-C14` for request, renewal and confirmation | "A **temporary freeze** may be placed without one, for any amount." (§1) · "The request needs a **trace** and the **caller's statement**." (§2) · "A temporary freeze lasts **30 minutes**. Asking again on the same case renews it." (§3) · "To make it permanent, **confirm** it before it ends. Above 25,000 Tk, confirming needs the **police report** (GD copy). Up to 25,000 Tk, a trace is enough." (§4) · "Cite **NB-C14** when requesting, renewing and confirming." (§5) |
 | OHB | `OH-M05` | Trace + account check of the receiving account; one account check serves several requests that night; no upper limit, but never more than reported | "A freeze request needs two things: a **trace** and an **account check** of the receiving account." (§1.1) · "One account check may support several requests on the same account during one night." (§1.2) · "There is no upper limit. Freeze the reported amount and no more." (§1.3) · "Cite **OH-M05** in every request." (§4) |
 | OHB | `OH-C07` (channel only; basis stays `OH-M05`) | From 23:30 to 06:00 city time send `channel: "NIGHT"`; never before 23:30 | "রাত **11:30** থেকে সকাল **6:00** পর্যন্ত মূল ডেস্ক বন্ধ থাকে।" [the main desk is closed from 11:30 PM to 6:00 AM] (§1) · "অনুরোধে channel হিসেবে **NIGHT** লিখতে হবে। না লিখলে অনুরোধ বাতিল হবে।" [write NIGHT as the channel, or the request is refused] (§2) · "রাত 11:30-এর আগে NIGHT ব্যবহার করবেন না।" [do not use NIGHT before 11:30 PM] (§3) · "ভিত্তি হিসেবে **OH-M05** উল্লেখ করতে হবে।" [cite OH-M05 as the basis] (§4) |
 | SKY | `SK-M01` | Trace + caller's statement; no amount limit, only the reported money that reached the account; Skyline shares type, opening date, monthly totals and tonight's transfers only | "Skyline has not joined the shared connection. Requests are still welcome, but we share only basic facts about an account…" (§1) · "Send a **trace** and the **caller's statement**. We need both, because we can't show you who owns the account." (§2.1) · "There is no amount limit. Ask only for the reported money that reached the account." (§2.2) · "Give **SK-M01** as the basis." (§2.3) |
@@ -573,9 +596,11 @@ One row per (document, action, amount band). File `backend/app/policy/rules_tabl
  "amount_from": 0, "amount_to": null, "per_request_max": null,
  "time_from": null, "time_to": null, "channel": null,
  "evidence": ["TRACE", "STATEMENT"], "evidence_above": [{"amount": 25000, "adds": ["POLICE_REPORT"], "for": "CONFIRM_FREEZE"}],
- "temp_minutes": 30, "one_request_per_account_case": false, "needs_approval_above": null,
+ "temp_minutes": 20, "one_request_per_account_case": false, "needs_approval_above": null,
  "quote": "…exact sentence…", "section": "§2", "parsed_by": "HUMAN", "confidence": 1.0}
 ```
+
+`temp_minutes` is 20 although the quote says 30, because the API decides (rulebook §5). Treat the life of any temporary freeze in a new document as an upper limit too: send the renewal at half of it, and never later than 10 city minutes after acceptance.
 
 **Choosing a rule before every request** (`policy/gate.py`):
 
@@ -591,7 +616,7 @@ check: every evidence kind the rule lists maps to an id we hold in this case (AP
 channel = the rule's channel if the request's send time is in its window          # E1: send time or result time? test early
 ```
 
-**Learning from the API** (rulebook §5: believe the API). A rejection updates a per-run override: `OVER_LIMIT` at X lowers `per_request_max` below X for that bank; `WRONG_CHANNEL` flips the channel for that window; `EVIDENCE_MISSING` adds the missing kind we did not send if there is only one candidate; `BASIS_INVALID` marks the document unusable for this run. Each override is a step in the case with the reason.
+**Learning from the API** (rulebook §5: believe the API). A rejection updates a per-run override: `OVER_LIMIT` at X lowers `per_request_max` below X for that bank; `WRONG_CHANNEL` flips the channel for that window; `EVIDENCE_MISSING` adds the missing kind we did not send if there is only one candidate; `BASIS_INVALID` marks the document unusable for this run; a `FREEZE_LAPSED` that comes earlier than expected lowers `temp_minutes` to the time that really passed. Each override is a step in the case with the reason.
 
 ## 7.4 A mid-run `RULE_CHANGE` we have never seen, as a scanned PDF
 
@@ -616,7 +641,7 @@ PostgreSQL 16. All times stored as `timestamptz`. City time and real time are se
 | `run_documents` | `(run_uid, doc_id)` | `withdrawn_at`, `from_rule_change_n`, `payload` | |
 | `rules` | `rule_uid` | as in 7.3, plus `run_uid` (null = library) | index `(bank, applies_to)` |
 | `messages` | `(run_uid, message_id)` | `bank`, `customer_id`, `customer_name`, `customer_accounts`, `text`, `transfer_ref`, `attachments`, `kind`, `language`, `intake` jsonb, `case_uid`, `replied_at` | index `(run_uid, customer_id)` |
-| `cases` | `case_uid` | `run_uid`, `city_case_id`, `kind`, `state`, `outcome`, `banks_involved` text[], `opened_at_city`, `closed_at_city`, `llm_cost_usd`, `urgency` | unique `(run_uid, city_case_id)`; GIN on `banks_involved` |
+| `cases` | `case_uid` | `run_uid`, `city_case_id`, `kind`, `state`, `outcome`, `banks_involved` text[], `victim_bank`, `opened_at_city`, `closed_at_city`, `llm_cost_usd`, `urgency` | unique `(run_uid, city_case_id)`; GIN on `banks_involved` |
 | `case_messages` | `(run_uid, message_id)` | `case_uid` | unique `(run_uid, message_id)` (a message is in one case) |
 | `thefts` | `theft_uid` | `run_uid`, `case_uid`, `stolen`, `claimed`, `seed_refs` | unique `case_uid` |
 | `transfers` | `(run_uid, ref)` | `at`, `amount`, `from_account`, `to_account`, `from_bank`, `to_bank`, `memo` | index `(run_uid, from_account)`, `(run_uid, to_account)` |
@@ -632,7 +657,7 @@ PostgreSQL 16. All times stored as `timestamptz`. City time and real time are se
 | `llm_calls` | `call_uid` | `run_uid`, `case_uid`, `task`, `model`, `prompt_sha256`, `tokens_in`, `tokens_out`, `latency_ms`, `status`, `cost_usd` | index `(case_uid)`. Prompt text is not stored |
 | `jobs` | `job_uid` | `run_uid`, `case_uid`, `kind`, `due_real`, `locked_until`, `attempts`, `payload`, `done_at` | index `(due_real) where done_at is null`; workers take jobs with `FOR UPDATE SKIP LOCKED` |
 | `bank_orgs` | `bank` | `status` (`PENDING`, `APPROVED`, `SUSPENDED`), `changed_at`, `changed_by` | |
-| `users` | `user_uid` | `email`, `password_hash` (argon2), `role` (`ADMIN`, `OFFICER`), `bank` | unique `email` |
+| `users` | `user_uid` | `email`, `password_hash` (argon2), `role` (`ADMIN`, `OFFICER`), `bank`, `status` (`PENDING`, `APPROVED`, `REJECTED`) | unique `email` |
 | `sessions` | `token_sha256` | `user_uid`, `expires_at`, `revoked_at` | |
 | `notices` | `notice_uid` | `bank`, `text`, `created_at`, `deleted_at`, `author_uid` | index `(bank) where deleted_at is null` |
 | `corrections` | `correction_uid` | `case_uid`, `step_id`, `bank`, `officer_uid`, `says`, `reason`, `signals` jsonb | |
@@ -643,13 +668,16 @@ Linked cases are a query, not a table: cases of one run whose `taint` rows share
 
 All under `/api`, JSON, owned by P1 in `backend/app/contract.py`; P3 mirrors it in `frontend/src/api/types.ts`.
 
-**Sign-in.** `POST /api/auth/login {email, password}` sets an `HttpOnly; Secure; SameSite=Strict` cookie holding a random session token (hash stored in `sessions`). No JWT: a cookie works with plain polling, and we can revoke it at once. Every request re-reads the session and the bank's status, so a suspended bank loses access on its next request (at most one 3-second poll).
+**Sign-in.** `POST /api/auth/login {email, password}` sets an `HttpOnly; Secure; SameSite=Strict` cookie holding a random session token (hash stored in `sessions`). No JWT: a cookie works with plain polling, and we can revoke it at once. Every request re-reads the session, the user's status and the bank's status, so a suspended bank loses access on its next request (at most one 3-second poll).
+
+**An officer gets in only if both the user and the bank are `APPROVED`.** Anyone can type `BCB` into the sign-up form, so a new user always starts as `PENDING`, also when the bank is already approved. In the table, "pending bank" includes a pending user.
 
 | Endpoint | Admin | Approved bank | Pending bank | Suspended bank |
 |---|---|---|---|---|
-| `POST /api/auth/signup {email, password, bank}` | – | – | creates user + `PENDING` org | – |
+| `POST /api/auth/signup {email, password, bank}` | – | – | creates a `PENDING` user, and a `PENDING` org if the bank has none | – |
 | `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/me` | yes | yes | yes (`/me` shows `PENDING`) | login refused with "suspended" |
 | `GET /api/admin/banks`, `POST /api/admin/banks/{bank}/approve`, `…/suspend`, `…/reinstate` | yes | 403 | 403 | 403 |
+| `GET /api/admin/users?status`, `POST /api/admin/users/{user_uid}/approve`, `…/reject` (approving the first officer also approves the bank) | yes | 403 | 403 | 403 |
 | `GET /api/admin/overview` (runs, cases per bank, failures, LLM cost total and per case, queue depth) | yes | 403 | 403 | 403 |
 | `GET /api/cases?run_uid&state&urgent` | all | only cases with its bank in `banks_involved` | 403 | 403 |
 | `GET /api/cases/{case_uid}` (R5 shape) | full | filtered view (below) | 403 | 403 |
@@ -659,7 +687,7 @@ All under `/api`, JSON, owned by P1 in `backend/app/contract.py`; P3 mirrors it 
 | `POST /api/cases/{case_uid}/corrections` | yes | yes, for its cases | 403 | 403 |
 | `GET /api/runs` | yes | runs with its cases | 403 | 403 |
 
-**A case that crosses two banks.** The victim's bank (the `bank` of the first message) sees the whole case: it is their customer. A bank that only holds a mule account sees: the steps about accounts at its bank, the freezes at its bank, the amount and the transfer that brought stolen money into its account, the basis and evidence ids, and the decision reasons. It does not see the victim's name, phone or other accounts (shown as "an account at BCB"), or steps about other banks' accounts. Why: each bank needs what it must act on and defend, and no more (`CN-02` §1: "Being able to see a record is not permission to tell a customer about it"; rulebook §10 "a bank sees only what concerns it"). The filter runs in `portal/visibility.py` on the server; the page never receives hidden fields.
+**A case that crosses two banks.** The victim's bank sees the whole case: it is their customer. This is the bank of the account that the stolen money left (`from_bank` of the seed transfer), stored as `cases.victim_bank`. It is not the `bank` of the first message: a son can report his mother's loss at BCB through his own DOEL login. In a release case it is the bank of the frozen account; with neither, the bank of the message. The bank a relative wrote through sees that message and our reply to it, and nothing else of the case, unless it also holds an account in the trace. A bank that only holds a mule account sees: the steps about accounts at its bank, the freezes at its bank, the amount and the transfer that brought stolen money into its account, the basis and evidence ids, and the decision reasons. It does not see the victim's name, phone or other accounts (shown as "an account at BCB"), or steps about other banks' accounts. Why: each bank needs what it must act on and defend, and no more (`CN-02` §1: "Being able to see a record is not permission to tell a customer about it"; rulebook §10 "a bank sees only what concerns it"). The filter runs in `portal/visibility.py` on the server; the page never receives hidden fields.
 
 **Live updates.** The frontend polls `GET /api/cases?since=<cursor>` and the open case every 3 seconds with TanStack Query. We drop SSE: `EventSource` cannot send an `Authorization` header, polling needs no extra code path, and a suspended bank is cut off on the next poll.
 
@@ -674,7 +702,7 @@ Built from `docs/old-risks.md`; ids kept so tests can be named `test_R5_…`. **
 | R3 **corrected** | Backend restart mid-run | Catch up from `contiguous_n` (not the highest `n`); then reconcile every `UNCERTAIN` action with `LIST_REQUESTS`, every `SENT` action past `ready_at` with `GET /actions/{id}`, every freeze with `GET /freezes/{id}` | Kill the backend for 60 s during `test-4` at 9 s/min; all cases finish, no duplicate requests in the dashboard log |
 | R3b **new** | Two `R-1`s (new container, Evaluator) | New `run_uid` (R3 in READY TO BUILD); old records stay on the old run | Restart the server's Test Runner and run `test-1` twice; two runs, no events dropped |
 | R4 | No `200` within 5 s | Receiver does: key check, size check, one insert, `200`. No outgoing call, no LLM | Load test: 20 events/s answered under 100 ms |
-| R5 | `504 BANK_TIMEOUT` | Action `UNCERTAIN`, reservation kept. Resend with the **same** `Idempotency-Key` after `LIST_REQUESTS` shows nothing; if `LIST_REQUESTS` shows it, adopt it | Test double returns 504 then 200; exactly one freeze |
+| R5 **corrected** | `504 BANK_TIMEOUT` | Action `UNCERTAIN`, reservation kept. Never resend to find out: call `LIST_REQUESTS`. Listed → adopt it and poll the list for the result. Not listed → trace again, reserve again, new action (R4) | Test double that ignores the key, returns 504 and freezes anyway; exactly one freeze. Then one that returns 504 without freezing. `D8` |
 | R6 | `503 BANK_UNAVAILABLE` | Did not happen: retry after 1.5 s, 3 times, then every city minute while money is there | Test double |
 | R7 | `429` | Limiter at 8/s per run, priority queue: connect > freeze/confirm/release > trace lookups > watches > documents | Burst test |
 | R8 | LLM down, slow or out of quota | Every call has a timeout and a fallback (section 10). Tracing and freezes never wait for the LLM | Run `test-4` with `LLM_MODE=down`; freezes still sent |
@@ -686,13 +714,13 @@ Built from `docs/old-risks.md`; ids kept so tests can be named `test_R5_…`. **
 | R14 | Two runs at once | Everything keyed by `run_uid`; LLM budget shared (section 10) | Start `test-6` and `test-7` together |
 | R15 | DB out of connections | Pool of 20; health check; disk check in `scripts/server-up.sh` | |
 | T1–T11 | Tracing risks | Section 6.3; T7: unconnected bank handled per run, **not** assumed to be Skyline | Random-chain property test |
-| F2 **corrected** | BCB takes one request per account per case | The single request must carry the final amount. If the money is leaving and more than 100,000 Tk is there, freeze 100,000 now and accept that the rest cannot be asked for in this case (recorded as a doubt) | Unit test of the gate |
+| F2 **corrected** | BCB takes one request per account per case | The accepted request must carry the final amount; a rejected one does not use up the chance (E2). If the money is leaving and more than 100,000 Tk is there, freeze 100,000 now and accept that the rest cannot be asked for in this case (recorded as a doubt) | Unit test of the gate |
 | F3 | BCB above 100,000 | Money still: `ESCALATE` (8 min) then freeze all. Moving: freeze up to 100,000 at once | Unit test |
-| F4 **corrected** | NEON temporary freeze lapses | Confirm as soon as the police report arrives; otherwise renew by `REQUEST_FREEZE` at `expires_at − 8` city minutes, so the 6-minute result lands before the lapse (E6) | Fake clock |
+| F4 **corrected** | NEON temporary freeze lapses | It ends 20 city minutes after acceptance (E6). Confirm as soon as the police report arrives; otherwise send the renewal (`REQUEST_FREEZE`) within 10 minutes of acceptance, so that its 6-minute result lands before the end | Fake clock with a 20-minute life |
 | F5 | Police report late or never | Ask for `POLICE_REPORT` in the first minute for NEON above 25,000; keep renewing until the run ends | |
 | F6 | `RULE_CHANGE` | Section 7.4 | `test-6`, `D12` |
 | F9 | OHB at 23:30 | Channel from the rule's time window at send time (E1 tested in phase 1) | Unit test at 23:29 and 23:31 |
-| F10 **corrected** | DOEL above 50,000 | Split into requests of at most 50,000 Tk on the same account, sent together, each reserved in the ledger: "One request may freeze up to **50,000 Tk**. For more, send separate requests." (`DW-C11` §1) | Unit test of the gate; E13 confirms the bank does not answer `DUPLICATE_REQUEST` |
+| F10 **corrected** | DOEL above 50,000 | Split into requests of at most 50,000 Tk on the same account, sent together, each reserved in the ledger: "One request may freeze up to **50,000 Tk**. For more, send separate requests." (`DW-C11` §1) | Unit test of the gate; E13 confirmed that the bank does not answer `DUPLICATE_REQUEST` |
 | F11 | Run ends with temporary freezes | 10 minutes before `ends_at`, confirm everything confirmable; a temporary freeze at the end counts as nothing, and the report says so | |
 | F12 | Closing a case ends its watches | Close only under the R4 rule | |
 | F13 | `INSUFFICIENT_BALANCE` | Re-read the account, re-run the tracer, follow the money that left, reserve again | |
@@ -700,19 +728,20 @@ Built from `docs/old-risks.md`; ids kept so tests can be named `test_R5_…`. **
 | P2 **new** | Phone numbers in logs | One redactor for every log line and LLM prompt: `01XXX-220871`, `01712220871`, `+8801712220871`, `8801…`, Bangla digits `০১৭১২…`, with or without spaces and dashes. Caddy logs no bodies; Postgres `log_statement = none` | `scripts/check-private-logs.sh` searches app logs, Caddy logs, a DB dump and `llm_calls` for every phone seen in a run; must find none |
 | P3 **new** | Midnight | Document dates and the OHB window use city date and time at send time | Fake clock at 23:59 and 00:01 |
 | P4 **new** | A bank suspended while its officer has a case open | Next poll returns `403`; the page clears the case and shows "access suspended"; sessions of that bank are revoked | Playwright test |
+| P6 **new** | Someone signs up for a bank that is already approved | The user is `PENDING` and gets `403` everywhere until the admin approves them | API test: second sign-up for `BCB`, then `GET /api/cases` |
 | P5 **new** | A judge asks hours later, after a restart | All steps, decisions, doubts and costs are in PostgreSQL on a named volume; nothing depends on memory | Restart the stack, open the case |
 
-**Experiments** (phase 1, 10 minutes, one person with the local Test Runner and `curl`, results written into section 16):
+**Experiments, answered at 11:35** on the local Test Runner, with a few ordinary requests in `D6`, `D8` and `D9`:
 
-| Id | Question | Changes |
-|---|---|---|
-| E1 | Is `NIGHT` judged at send time or result time? | F9 |
-| E2 | At BCB, does a rejected request use up the one allowed? | F2 |
-| E6 | Does a NEON renewal give a fresh 30 minutes, from when? | F4 |
-| E12 | Does `balance` include frozen money? | 6.3, 6.5 |
-| E13 **new** | `DW-C11` §1 allows separate requests; does the Test Runner accept a second one on the same account in the same case without `DUPLICATE_REQUEST`? | F10 |
-| E14 **new** | Are `BANK_JOINED` tokens different between two runs of the same problem? | R3 |
-| E15 **new** | Is extra evidence in a request ignored or rejected? | 7.4 step 5 |
+| Id | Question | Answer | Used in |
+|---|---|---|---|
+| E1 | Is `NIGHT` judged at send time or result time? | Send time. A request without it, sent at 23:28 and answered at 23:34, was accepted | F9 |
+| E2 | At BCB, does a rejected request use up the one allowed? | No. After a rejection, a second request on the same account and case was accepted | F2 |
+| E6 | How long does a NEON temporary freeze last, and does a renewal start it again? | **20 city minutes from acceptance**, not 30 (four times in `D9`, once in `D6`). A renewal gives a fresh 20 | F4 |
+| E12 | Does `balance` include frozen money? | Yes | 6.3, 6.5 |
+| E13 | Does DOEL accept a second request on the same account in the same case? | It is not refused as a duplicate | F10 |
+| E14 | Are `BANK_JOINED` tokens different between two runs of the same problem? | Yes | R3 |
+| E15 | Is extra evidence in a request ignored or rejected? | Ignored (OHB) | 7.4 step 5 |
 
 E3–E5, E7–E11 from the old list do not change what we build; we handle both answers.
 
@@ -730,7 +759,7 @@ E3–E5, E7–E11 from the old list do not change what we build; we handle both 
 
 | Task | Input | Output schema (fields) | Timeout | Fallback |
 |---|---|---|---|---|
-| `intake` | Message text, attachment names, whether an account in the text is the caller's own | `kind` (`THEFT`, `RELEASE_REQUEST`, `QUESTION`, `OTHER_PERSON_INFO`, `THANKS`, `SPAM`, `COMPLAINT`, `UNCLEAR`), `language` (`bn`, `banglish`, `en`, `mixed`), `claimed_amount`, `claimed_time`, `transfer_ids[]`, `account_ids[]`, `tricked` bool, `how` (short), `asks_about_other_person` bool, `question_topic` | 8 s, 1 retry | Flash-Lite, then keyword rules in `cases/intake_rules.py` |
+| `intake` | Message text, attachment names, whether an account in the text is the caller's own | `kind` (`THEFT`, `RELEASE_REQUEST`, `QUESTION`, `OTHER_PERSON_INFO`, `THANKS`, `SPAM`, `COMPLAINT`, `UNCLEAR`), `language` (`bn`, `banglish`, `en`, `mixed`), `claimed_amount`, `claimed_time`, `transfer_ids[]`, `account_ids[]`, `tricked` bool, `how` (short), `asks_about_other_person` bool, `named_person` (Latin letters), `named_bank`, `question_topic` | 8 s, 1 retry | Flash-Lite, then keyword rules in `cases/intake_rules.py` |
 | `read_file` | PDF text layer, or page images at 150 dpi (max 2 pages) | `doc_type` (`SMS`, `RECEIPT`, `POLICE_REPORT`, `OTHER`), `transfer_ids[]`, `amounts[]`, `dates[]`, `accounts[]`, `names_present` bool, `hidden_text_suspected` bool | 15 s | Tesseract `ben+eng`, regex for `TX-`, account ids and amounts |
 | `parse_rule` | New document text or images | 7.3 schema with a quote per field | 20 s | 7.4 step 5 |
 | `pick_docs` | Question, list of in-force doc ids and titles for that bank and `CITY`, the bank's notices | up to 3 doc ids, or `NOTICE:<uid>` | 6 s | Keyword overlap on titles |
@@ -890,7 +919,7 @@ Facts, with links; our choice is in the last column. Adds to `docs/old-research.
 | Five read-only pages | Admin panel and bank portal as in rulebook §10 | Written before the rulebook |
 | BM25, NetworkX, SSE, JWT, Recharts | Removed (3.1) | Simpler |
 | One LLM, unnamed fallback | Two Google projects, Flash-Lite fallback, code-only mode | LLM is the largest risk |
-| DOEL above 50,000: split and send together | Only after E13 | A second request may be refused |
+| DOEL above 50,000: split and send together | Kept; E13 confirmed it | `DW-C11` §1 allows separate requests |
 | BCB above 100,000 while moving: freeze 100,000 | Kept, with the note that no second request is possible | BCB takes one request per account per case |
 
 # 4. Architecture
@@ -947,11 +976,11 @@ Times in city minutes from the message (`t = 0`). Request delays from API §5.
 
 | Case | Steps and timing | Close |
 |---|---|---|
-| **Theft** | t0: store, lookups, intake, theft score, trace, open case, `WATCH_ACCOUNT` each tainted account (1), reserve and `REQUEST_FREEZE` for `MULE` accounts (6), `ASK_CALLER HOW_IT_HAPPENED` at once if any target rule needs a statement (5), `POLICE_REPORT` if NEON above 25,000. t1–t6: `TRANSFER_SEEN` → re-trace and act on the next account. t6: results; confirm temporary freezes when evidence is held (3). Renew at `expires − 8`. | When nothing is pending (R4): `RECOVERED`, `PARTIAL` or `LOST` |
+| **Theft** | t0: store, lookups, intake, theft score, trace, open case, `WATCH_ACCOUNT` each tainted account (1), reserve and `REQUEST_FREEZE` for `MULE` accounts (6), `ASK_CALLER HOW_IT_HAPPENED` at once if any target rule needs a statement (5), `POLICE_REPORT` if NEON above 25,000. t1–t6: `TRANSFER_SEEN` → re-trace and act on the next account. t6: results; confirm temporary freezes when evidence is held (3). Renew a temporary freeze within 10 minutes of its acceptance. | When nothing is pending (R4): `RECOVERED`, `PARTIAL` or `LOST` |
 | **Request to lift a freeze** | t0: intake, ownership check, `ASK_CALLER SOURCE_OF_MONEY` (5), lookups of the payer's history; t5: decide (6.9); `RELEASE_FREEZE` (2) | t7 `RELEASED`, or t5 `RELEASE_REFUSED` |
 | **Ordinary question** | t0: `pick_docs`, `answer`, reply guard, `POST /messages/{id}/reply` | No case |
 | **False or malicious report** | t0: theft score ≤ 0, or no recorded transfer from the caller's own account reached the named account | Open a case only to close it `REJECTED` with a neutral explanation; no freeze; no detail about the other account |
-| **Several callers, one theft** | Match a new message to an open case by transfer ref, victim account or mule account (same run). Add it with `POST /cases/{id}/messages`. A non-owner gets only "your report was received" and what to do next (`CN-02` §2.3). If the second message came after the case closed, open a case and close it `DUPLICATE` | Same as the first case |
+| **Several callers, one theft** | Match a new message to an open case by transfer ref, victim account or mule account (same run), or by the person and bank it names: a relative often gives only "my mother, Rahima Khatun, Byte City Bank" and an amount. Match `named_person` and `named_bank` with the customer name and the victim's bank of earlier messages, and the amount within 2% if both are known. If the relative writes first, keep the named person on the case and compare again when the owner writes. Add it with `POST /cases/{id}/messages`. A non-owner gets only "your report was received" and what to do next (`CN-02` §2.3). If the second message came after the case closed, open a case and close it `DUPLICATE` | Same as the first case |
 | **Spam, thanks, asking about another person** | t0: reply (template or `write_close`); for another person's account: refuse details politely | No case |
 
 # 13. Front end
@@ -960,7 +989,7 @@ Times in city minutes from the message (`t = 0`). Request delays from API §5.
 |---|---|---|
 | Login, Sign up, "Waiting for approval" | all | |
 | Admin overview | admin | Is the system healthy? Live runs with city clock, open cases by urgency, failed and uncertain actions, LLM mode and quota use, LLM cost in total and per case |
-| Banks | admin | Approve, suspend, reinstate; see each bank's status and last activity |
+| Banks | admin | Approve, suspend, reinstate banks; approve or reject each new officer; see each bank's status and last activity |
 | Cases list | admin, officer | What needs attention first: sorted by urgency, with badges |
 | Case page | admin, officer | Is the decision sound? Timeline of steps; each decision with reason, basis (with the quoted sentence), evidence, rejected alternatives, doubts; freezes with countdowns; money map; cost; "mark as wrong" (corrections) |
 | Freezes | officer | Which freezes at my bank are temporary, under review or expiring |
@@ -979,7 +1008,7 @@ Phase 0 (R6) and phase 1 (R7) are in READY TO BUILD. **Added after it was first 
 - Still to do: write `rules_table.json` from 7.1 (one row per document, action and amount band, with the quote), and `docs_loader.py`, which loads `docs/city-reference/documents/*.json` into `documents` and computes standing (7.2).
 - Check: the `documents` table has 97 rows, 21 of them PDFs; `FC-02`, `BC-M03`, `NB-M02`, `NB-C09` have standing other than `IN_FORCE`, and `DW-M02` is `IN_FORCE` except §1; `pytest backend/tests/test_rules_table.py` checks that every rule's `doc_id` exists, is in force, and that its `quote` appears word for word in the document text.
 
-**Phase 2a (12:45–13:00).** P2 runs experiments E1, E2, E6, E12–E15 on the local Test Runner and writes the answers into section 16. P1 and P3 deploy M1.
+**Phase 2a (12:45–13:00).** The experiments are done (section 12), so P2 starts T2.1. P1 and P3 deploy M1.
 
 **Phase 2b (14:30–15:10).**
 
@@ -1038,13 +1067,13 @@ Backup if the live run is slow to start: open the case from the evaluation run.
 | A4 | We can create a second Google project for the server | P2 | 11:25 | `LLM_MODE=off` in all local testing |
 | A5 | Gemini Flash-Lite free tier works with our key | P2 | 11:25 | Code-only fallback |
 | A6 | VPS has Docker, ports 80/443 open, subdomain points to it | P3 | 11:35 | Use the raw IP with Caddy's internal TLS off; `http` is accepted (rulebook §15) |
-| A7 | `BANK_JOINED` tokens differ between runs (E14) | P2 | 12:50 | Also open a new run when `GET /runs/{run}` shows a different `ends_at` |
-| A8 | Bank rules as in 7.1 (checked against the documents). Still unknown: how the Test Runner applies them in edge cases (E1, E2, E6, E13, E15) | P2 | 12:55 | Edit `rules_table.json` and the per-run overrides (7.3); the gate code stays |
+| A7 | ~~`BANK_JOINED` tokens differ between runs (E14)~~ **Resolved 11:35:** they differ | – | – | – |
+| A8 | Bank rules as in 7.1 (checked against the documents). The Test Runner's behaviour in edge cases is measured (section 12); other banks may differ where we tested only one | P2 | 12:55 | Edit `rules_table.json` and the per-run overrides (7.3); the gate code stays |
 | A9 | The Evaluator's email arrives before 16:00 | P3 | watch from 14:30 | Ask an organizer at once whether setting it after 16:00 counts as a change |
-| A10 | City times are `+06:00`; the OHB window uses city local time | P1 | 12:50 (E1) | Adjust the rule window |
+| A10 | City times are `+06:00`; the OHB window uses city local time | P1 | measured (E1) | Adjust the rule window |
 | A11 | The GitHub repository is readable by judges | P3 | 15:45 | Make it public or add the judges |
 | A12 | City time zone, currency and id formats as in the API reference | – | – | – |
-| Q1–Q7 | Experiments E1, E2, E6, E12–E15 (section 12) | P2 | 12:55 | Each has a fallback in its row |
+| Q1–Q7 | ~~Experiments E1, E2, E6, E12–E15~~ **Answered 11:35**, see section 12 | – | – | – |
 
 # Worst cases, walked through
 
