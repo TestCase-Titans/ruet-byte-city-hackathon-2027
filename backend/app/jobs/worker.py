@@ -8,22 +8,27 @@ import asyncio
 import contextlib
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.cases.engine import advance_case
 from app.city.client import BankTimeout, BankUnavailable, CityClients, CityRequestError
 from app.config import get_settings
 from app.contract import EventKind, RunState
 from app.db import session_scope
 from app.jobs.dispatch import HandlerContext, handler_for
+from app.jobs.queue import ADVANCE_CASE, enqueue_advance
 from app.log import get_logger
-from app.models import Event, Run, RunBank
+from app.models import Case, Event, Job, Run, RunBank
 from app.runs.identity import ingest_event, mark_run_ended, parse_city_time
 from app.runs.lifecycle import connect_bank
 
 log = get_logger(__name__)
 
-MAX_ATTEMPTS = 5
+MAX_ATTEMPTS = 20
+RETRY_BACKOFF_SECONDS = 2
+TICK_SECONDS = 3.0
+MAX_JOB_ATTEMPTS = 5
 
 
 class Worker:
@@ -34,7 +39,9 @@ class Worker:
         self._stopping = asyncio.Event()
 
     async def run_forever(self) -> None:
-        await asyncio.gather(self._event_loop(), self._catch_up_loop())
+        await asyncio.gather(
+            self._event_loop(), self._catch_up_loop(), self._job_loop(), self._tick_loop()
+        )
 
     def stop(self) -> None:
         self._stopping.set()
@@ -69,6 +76,12 @@ class Worker:
                     .where(
                         Event.processed_at.is_(None),
                         Event.attempts < MAX_ATTEMPTS,
+                        # A failed event waits a little longer after each attempt.
+                        Event.received_at
+                        < func.now()
+                        - func.make_interval(
+                            0, 0, 0, 0, 0, 0, Event.attempts * RETRY_BACKOFF_SECONDS
+                        ),
                         or_(Event.n <= Run.contiguous_n, Event.received_at < gap_deadline),
                     )
                     .order_by(Event.n, Event.received_at)
@@ -107,6 +120,68 @@ class Worker:
             return
         event.processed_at = datetime.now(UTC)
         event.error = None
+
+    # --- the case engine ----------------------------------------------------------------
+
+    async def _job_loop(self) -> None:
+        while not self._stopping.is_set():
+            try:
+                handled = await self.process_due_jobs()
+            except Exception:
+                log.exception("job_loop_error")
+                handled = 0
+            if handled == 0:
+                await asyncio.sleep(self._settings.worker_poll_seconds)
+
+    async def process_due_jobs(self, limit: int = 20) -> int:
+        handled = 0
+        for _ in range(limit):
+            if not await self._run_one_job():
+                break
+            handled += 1
+        return handled
+
+    async def _run_one_job(self) -> bool:
+        async with session_scope() as session:
+            job = await session.scalar(
+                select(Job)
+                .where(Job.done_at.is_(None), Job.due_real <= func.now())
+                .order_by(Job.due_real)
+                .limit(1)
+                .with_for_update(skip_locked=True)
+            )
+            if job is None:
+                return False
+            job.done_at = datetime.now(UTC)
+            try:
+                async with session.begin_nested():
+                    if job.kind == ADVANCE_CASE and job.case_uid is not None:
+                        await advance_case(self._clients, session, job.case_uid)
+            except Exception as exc:  # one broken case must not stop the others
+                job.attempts += 1
+                job.error = f"{type(exc).__name__}: {exc}"[:500]
+                if job.attempts < MAX_JOB_ATTEMPTS:
+                    job.done_at = None
+                    job.due_real = datetime.now(UTC) + timedelta(seconds=2)
+                log.warning("job_failed", kind=job.kind, attempts=job.attempts, error=job.error)
+            return True
+
+    async def _tick_loop(self) -> None:
+        """Run the engine for every open case now and then: deadlines move with the clock."""
+        while not self._stopping.is_set():
+            try:
+                async with session_scope() as session:
+                    rows = await session.execute(
+                        select(Case.run_uid, Case.case_uid)
+                        .join(Run, Run.run_uid == Case.run_uid)
+                        .where(Case.state != "CLOSED", Run.state == RunState.OPEN)
+                    )
+                    for run_uid, case_uid in rows.all():
+                        await enqueue_advance(session, run_uid, case_uid)
+            except Exception:
+                log.exception("tick_error")
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(self._stopping.wait(), timeout=TICK_SECONDS)
 
     # --- catch-up from the city's inbox ------------------------------------------------
 

@@ -195,6 +195,8 @@ class Case(Base):
     closed_at_city: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     llm_cost_usd: Mapped[float] = mapped_column(Numeric(12, 6), default=0)
     urgency: Mapped[dict | None] = mapped_column(JSONB)
+    # The case engine's own bookkeeping: what was asked, when it last traced, money-map edges.
+    engine: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
     created_at: Mapped[datetime] = _created()
 
 

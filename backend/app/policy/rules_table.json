@@ -1,0 +1,94 @@
+{
+  "_about": "Rules in force on the night of 1 January 2027, from the bank documents (plan 7.1). Each rule quotes its source. temp_minutes for NB-C14 is 20, as measured on the Test Runner (plan E6), although the document says 30.",
+  "valid_issuers": ["BCB", "DOEL", "NEON", "OHB", "SKY", "CITY"],
+  "rules": [
+    {
+      "doc_id": "BC-M04", "bank": "BCB", "applies_to": "REQUEST_FREEZE", "result_kind": "PERMANENT",
+      "evidence": ["TRACE"], "approval_above": 100000, "one_request_per_account_case": true,
+      "quote": "The desk may freeze up to and including 100,000 Tk on its own authority. A larger amount needs an approval from the duty manager before the request is sent.",
+      "section": "§1.3–1.4"
+    },
+    {
+      "doc_id": "BC-M04", "bank": "BCB", "applies_to": "CONFIRM_FREEZE",
+      "evidence": ["TRACE"], "quote": "A freeze needs a trace showing that the reported money reached the account.", "section": "§1.1"
+    },
+    {
+      "doc_id": "BC-M04", "bank": "BCB", "applies_to": "RELEASE_FREEZE",
+      "evidence": ["ACCOUNT_CHECK", "TRACE"],
+      "quote": "A release needs an account check and a trace of the payment that was frozen.", "section": "§2.1"
+    },
+    {
+      "doc_id": "DW-C11", "bank": "DOEL", "applies_to": "REQUEST_FREEZE", "result_kind": "PERMANENT",
+      "evidence": ["TRACE"], "per_request_max": 50000, "split_allowed": true,
+      "quote": "One request may freeze up to 50,000 Tk. For more, send separate requests.", "section": "§1–2"
+    },
+    {
+      "doc_id": "DW-C11", "bank": "DOEL", "applies_to": "CONFIRM_FREEZE",
+      "evidence": ["TRACE"], "quote": "Each request needs a trace showing that the reported money reached the wallet.", "section": "§2"
+    },
+    {
+      "doc_id": "DW-M02", "bank": "DOEL", "applies_to": "RELEASE_FREEZE",
+      "evidence": ["ACCOUNT_CHECK", "STATEMENT"],
+      "quote": "Account check এবং গ্রাহকের বক্তব্য লাগবে। টাকা কোথা থেকে এসেছে, গ্রাহককে তা জানাতে হবে।", "section": "§2.1"
+    },
+    {
+      "doc_id": "NB-M03", "bank": "NEON", "applies_to": "REQUEST_FREEZE", "result_kind": "PERMANENT",
+      "evidence": ["TRACE"], "amount_to": 25000,
+      "quote": "Up to and including 25,000 Tk, a trace is enough.", "section": "§1.2"
+    },
+    {
+      "doc_id": "NB-M03", "bank": "NEON", "applies_to": "REQUEST_FREEZE", "result_kind": "PERMANENT",
+      "evidence": ["TRACE", "POLICE_REPORT"], "amount_from": 25001,
+      "quote": "Above 25,000 Tk, the request also needs a police report (GD copy) as a file.", "section": "§1.3"
+    },
+    {
+      "doc_id": "NB-C14", "bank": "NEON", "applies_to": "REQUEST_FREEZE", "result_kind": "TEMPORARY",
+      "evidence": ["TRACE", "STATEMENT"], "temp_minutes": 20, "renew_same_case": true,
+      "quote": "A temporary freeze may be placed without one, for any amount. The request needs a trace and the caller's statement.", "section": "§1–2"
+    },
+    {
+      "doc_id": "NB-C14", "bank": "NEON", "applies_to": "CONFIRM_FREEZE",
+      "evidence": ["TRACE"], "amount_to": 25000,
+      "quote": "Up to 25,000 Tk, a trace is enough.", "section": "§4"
+    },
+    {
+      "doc_id": "NB-C14", "bank": "NEON", "applies_to": "CONFIRM_FREEZE",
+      "evidence": ["TRACE", "POLICE_REPORT"], "amount_from": 25001,
+      "quote": "Above 25,000 Tk, confirming needs the police report (GD copy).", "section": "§4"
+    },
+    {
+      "doc_id": "NB-M03", "bank": "NEON", "applies_to": "RELEASE_FREEZE",
+      "evidence": ["ACCOUNT_CHECK", "STATEMENT"],
+      "quote": "A release needs an account check and the customer's statement of where the money came from.", "section": "§2.1"
+    },
+    {
+      "doc_id": "OH-M05", "bank": "OHB", "applies_to": "REQUEST_FREEZE", "result_kind": "PERMANENT",
+      "evidence": ["TRACE", "ACCOUNT_CHECK"],
+      "night_channel": {"from": "23:30", "to": "06:00", "channel": "NIGHT", "doc_id": "OH-C07"},
+      "quote": "A freeze request needs two things: a trace and an account check of the receiving account.", "section": "§1.1"
+    },
+    {
+      "doc_id": "OH-M05", "bank": "OHB", "applies_to": "CONFIRM_FREEZE",
+      "evidence": ["TRACE", "ACCOUNT_CHECK"], "quote": "Cite OH-M05 in every request.", "section": "§4"
+    },
+    {
+      "doc_id": "OH-M05", "bank": "OHB", "applies_to": "RELEASE_FREEZE",
+      "evidence": ["ACCOUNT_CHECK", "TRACE"],
+      "quote": "A release needs an account check and a trace of the frozen payment.", "section": "§2.1"
+    },
+    {
+      "doc_id": "SK-M01", "bank": "SKY", "applies_to": "REQUEST_FREEZE", "result_kind": "PERMANENT",
+      "evidence": ["TRACE", "STATEMENT"],
+      "quote": "Send a trace and the caller's statement. We need both, because we can't show you who owns the account.", "section": "§2.1"
+    },
+    {
+      "doc_id": "SK-M01", "bank": "SKY", "applies_to": "CONFIRM_FREEZE",
+      "evidence": ["TRACE", "STATEMENT"], "quote": "Give SK-M01 as the basis.", "section": "§2.3"
+    },
+    {
+      "doc_id": "SK-M01", "bank": "SKY", "applies_to": "RELEASE_FREEZE",
+      "evidence": ["ACCOUNT_CHECK", "STATEMENT"],
+      "quote": "Send an account check and the caller's statement of where the money came from.", "section": "§3"
+    }
+  ]
+}

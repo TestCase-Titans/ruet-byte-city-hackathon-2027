@@ -7,6 +7,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.cases import messages as _message_handlers  # noqa: F401  (registers handlers)
+from app.cases import results as _result_handlers  # noqa: F401  (registers handlers)
 from app.city.client import CityClients
 from app.config import get_settings
 from app.db import dispose_engine

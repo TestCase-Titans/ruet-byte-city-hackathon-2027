@@ -1,0 +1,562 @@
+"""The case engine: each run brings one theft case a step closer to being closed (plan §5).
+
+It is a reconcile loop, safe to run any number of times: it traces the money when needed,
+judges the accounts, reserves and requests freezes through the policy gate, confirms or renews
+temporary freezes, watches accounts that still hold stolen money, and closes the case when
+nothing is pending. Events only update state and ask for another run of the engine.
+"""
+
+import uuid
+from datetime import datetime, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.audit.steps import add_doubt, record_step
+from app.cases.actions import resend_action, send_action
+from app.cases.closing import maybe_close
+from app.city.client import CityClients
+from app.city.lookups import get_account_view
+from app.contract import HELD_STATES, ActionState
+from app.ledger.ledger import MIN_REQUEST_TAKA, reserve
+from app.models import Action, Case, Evidence, LedgerEntry, Run, Taint, Theft, Transfer
+from app.policy.gate import (
+    APPROVAL,
+    POLICE_REPORT,
+    STATEMENT,
+    EvidenceBag,
+    Missing,
+    plan_confirm,
+    plan_freeze,
+)
+from app.runs.clock import city_now
+from app.tracing.model import AccountView, NodeResult
+from app.tracing.scores import HONEST, MULE, UNCLEAR, MuleContext, mule_score
+from app.tracing.tracer import Inflow, trace
+
+RETRACE_EVERY_MINUTES = 2
+RENEW_MINUTES_AFTER_ACCEPTANCE = 10
+TEMP_MINUTES_DEFAULT = 20
+WATCH_MINUTES = 30
+
+
+def _bank_order(bank: str) -> int:
+    return 0 if bank == "DOEL" else 1  # money leaves wallets first (CN-03 §1.3)
+
+
+async def advance_case(clients: CityClients, session: AsyncSession, case_uid: uuid.UUID) -> None:
+    case = await session.get(Case, case_uid, with_for_update=True)
+    if case is None or case.state == "CLOSED":
+        return
+    run = await session.get(Run, case.run_uid)
+    if run is None or run.status_city == "ENDED":
+        return
+    now = city_now(run)
+    if now is None:
+        return
+    engine = dict(case.engine or {})
+    theft = await session.scalar(select(Theft).where(Theft.case_uid == case.case_uid))
+
+    if case.kind == "THEFT" and theft is not None:
+        await _ensure_ask(
+            clients,
+            session,
+            run,
+            case,
+            engine,
+            "HOW_IT_HAPPENED",
+            "Several banks' rules need the caller's statement; asked at once",
+        )
+        if _needs_trace(engine, now):
+            await _trace(clients, session, run, case, theft, engine, now)
+        await _retry_actions(clients, session, run, case, engine)
+        await _plan_freezes(clients, session, run, case, theft, engine, now)
+        await _maintain_temporary(clients, session, run, case, theft, engine, now)
+        await _ensure_watches(clients, session, run, case, engine)
+
+    case.engine = engine
+    await maybe_close(clients, session, run, case, theft, engine, now)
+    case.engine = dict(engine)
+
+
+def _needs_trace(engine: dict, now: datetime) -> bool:
+    if engine.get("needs_trace", True) or "traced_at" not in engine:
+        return True
+    last = datetime.fromisoformat(engine["traced_at"])
+    return now - last >= timedelta(minutes=RETRACE_EVERY_MINUTES)
+
+
+# --- tracing ---------------------------------------------------------------------------------
+
+
+async def _trace(
+    clients: CityClients,
+    session: AsyncSession,
+    run: Run,
+    case: Case,
+    theft: Theft,
+    engine: dict,
+    now: datetime,
+) -> None:
+    client = clients.for_source(run.source_id)
+    seeds: list[tuple[str, Inflow]] = []
+    for ref in theft.seed_refs:
+        tx = await session.get(Transfer, (run.run_uid, ref))
+        if tx is not None and tx.to_account:
+            seeds.append((tx.to_account, Inflow(ref, tx.at_city, tx.amount, tx.amount, tx.amount)))
+    if not seeds:
+        return
+
+    victim_paid_before = set(engine.get("victim_payees", []))
+    seed_refs = set(theft.seed_refs)
+    parent_verdict: dict[str, str] = {}  # transfer ref -> verdict of the account that sent it
+    views: dict[str, AccountView] = {}
+    theft_established = (theft.theft_score or 0) >= 4
+
+    async def fetch(account_id: str) -> AccountView | None:
+        view = await get_account_view(
+            session, client, run, account_id, case_uid=case.case_uid, now_city=now
+        )
+        if view is not None:
+            views[account_id] = view
+        return view
+
+    async def judge(view: AccountView, node: NodeResult) -> str:
+        context = MuleContext(
+            now_city=now,
+            victim_paid_before=victim_paid_before,
+            theft_established=theft_established,
+            from_victim=any(ref in seed_refs for ref in node.entry_refs),
+            upstream_mule=any(parent_verdict.get(ref) == MULE for ref in node.entry_refs),
+        )
+        scored = mule_score(view, node, context)
+        node.score, node.signals = scored.score, scored.signals
+        for outflow in node.outflows:
+            parent_verdict[outflow.ref] = scored.verdict
+        return scored.verdict
+
+    result = await trace(seeds, fetch, judge)
+    nodes: dict[str, dict] = {}
+    edges = [
+        {
+            "from": (await session.get(Transfer, (run.run_uid, ref))).from_account,
+            "to": account,
+            "tx": ref,
+            "amount": inflow.amount,
+            "stolen_min": inflow.t_min,
+            "stolen_max": inflow.t_max,
+        }
+        for account, inflow in seeds
+        for ref in [inflow.ref]
+    ]
+    for account_id, node in result.nodes.items():
+        view = views.get(account_id)
+        moving = bool(node.outflows) or node.cash_max > 0
+        nodes[account_id] = {
+            "bank": node.bank,
+            "view": node.view,
+            "hop": node.hop,
+            "s_min": node.s_min,
+            "s_max": node.s_max,
+            "verdict": node.verdict,
+            "score": node.score,
+            "signals": sorted(node.signals),
+            "entry_refs": node.entry_refs,
+            "free_balance": view.free_balance if view else None,
+            "moving": moving,
+            "cash_max": node.cash_max,
+        }
+        for outflow in node.outflows:
+            edges.append(
+                {
+                    "from": account_id,
+                    "to": outflow.to_account,
+                    "tx": outflow.ref,
+                    "amount": outflow.amount,
+                    "stolen_min": outflow.t_min,
+                    "stolen_max": outflow.t_max,
+                }
+            )
+        await _save_taint(session, theft, node)
+
+    engine["nodes"] = nodes
+    engine["edges"] = edges
+    engine["cash"] = [result.cash_min, result.cash_max]
+    engine["traced_at"] = now.isoformat()
+    engine["needs_trace"] = False
+    signature = [
+        (account, info["s_min"], info["s_max"], info["verdict"]) for account, info in nodes.items()
+    ]
+    if engine.get("trace_signature") == [list(item) for item in signature]:
+        return  # nothing changed since the last trace; keep the timeline readable
+    engine["trace_signature"] = [list(item) for item in signature]
+    holding = ", ".join(
+        f"{account} ({info['bank']}) {info['s_min']:,}–{info['s_max']:,} Tk {info['verdict']}"
+        for account, info in nodes.items()
+        if info["s_max"] > 0
+    )
+    await record_step(
+        session,
+        run_uid=run.run_uid,
+        case_uid=case.case_uid,
+        type="TRACE",
+        summary=f"Traced {len(nodes)} account(s). Holding stolen money: {holding or 'none'}. "
+        f"Withdrawn as cash: {result.cash_min:,}–{result.cash_max:,} Tk",
+        city_time=now,
+        reason="Lowest-intermediate-balance bounds per account (plan 6.3)",
+        evidence=[edge["tx"] for edge in edges],
+        detail={"nodes": nodes},
+    )
+
+
+async def _save_taint(session: AsyncSession, theft: Theft, node: NodeResult) -> None:
+    row = await session.get(Taint, (theft.theft_uid, node.account_id))
+    if row is None:
+        row = Taint(theft_uid=theft.theft_uid, account_id=node.account_id, bank=node.bank)
+        session.add(row)
+    row.s_min, row.s_max, row.hop = node.s_min, node.s_max, node.hop
+    row.verdict, row.score, row.signals = node.verdict, node.score, node.signals
+    row.entry_refs = node.entry_refs
+
+
+# --- evidence --------------------------------------------------------------------------------
+
+
+async def _bag(
+    session: AsyncSession, run: Run, case: Case, account_id: str, info: dict
+) -> EvidenceBag:
+    rows = list(
+        await session.scalars(
+            select(Evidence).where(
+                Evidence.run_uid == run.run_uid, Evidence.case_uid == case.case_uid
+            )
+        )
+    )
+    checked = await session.get(Evidence, (run.run_uid, account_id)) is not None
+    return EvidenceBag(
+        trace_refs=list(info.get("entry_refs", [])),
+        account_checked=checked,
+        account_id=account_id,
+        statements=[row.evidence_id for row in rows if row.kind == "ST"],
+        police_reports=[row.evidence_id for row in rows if row.kind == "F"],
+        approvals=[
+            row.evidence_id
+            for row in rows
+            if row.kind == "AP" and (row.payload or {}).get("account_id") == account_id
+        ],
+    )
+
+
+# --- freezes ---------------------------------------------------------------------------------
+
+
+def _wanted(info: dict, theft_established: bool) -> int:
+    verdict = info.get("verdict")
+    if verdict == MULE:
+        return int(info["s_max"])
+    if verdict == UNCLEAR and (theft_established or info.get("moving")):
+        return int(info["s_min"])
+    return 0
+
+
+async def _plan_freezes(
+    clients: CityClients,
+    session: AsyncSession,
+    run: Run,
+    case: Case,
+    theft: Theft,
+    engine: dict,
+    now: datetime,
+) -> None:
+    theft_established = (theft.theft_score or 0) >= 4
+    nodes = engine.get("nodes", {})
+    order = sorted(
+        nodes.items(),
+        key=lambda item: (_bank_order(item[1]["bank"]), not item[1]["moving"], -item[1]["s_max"]),
+    )
+    for account_id, info in order:
+        if info["verdict"] == HONEST:
+            continue
+        wanted = _wanted(info, theft_established)
+        if wanted < MIN_REQUEST_TAKA:
+            continue
+        held = await session.scalar(
+            select(LedgerEntry)
+            .where(
+                LedgerEntry.theft_uid == theft.theft_uid,
+                LedgerEntry.account_id == account_id,
+                LedgerEntry.state.in_(list(HELD_STATES)),
+            )
+            .limit(1)
+        )
+        if held is not None:
+            continue
+        bag = await _bag(session, run, case, account_id, info)
+        plan = plan_freeze(info["bank"], wanted, bag, now, money_moving=info["moving"])
+        if isinstance(plan, Missing):
+            await _handle_missing(
+                clients, session, run, case, engine, account_id, info, wanted, bag, plan
+            )
+            continue
+        reason = (
+            f"Stolen money reached {account_id} by {', '.join(info['entry_refs'])}; "
+            f"verdict {info['verdict']} (score {info['score']}; signals "
+            f'{", ".join(info["signals"]) or "none"}). Rule: "{plan.rule.quote}"'
+        )
+        await record_step(
+            session,
+            run_uid=run.run_uid,
+            case_uid=case.case_uid,
+            type="DECISION",
+            summary=f"Freeze {wanted:,} Tk at {account_id} ({info['bank']})",
+            city_time=now,
+            reason=reason,
+            basis=plan.basis,
+            evidence=plan.evidence,
+            alternatives=["Wait and watch: the money could leave before a freeze lands"],
+        )
+        for part in plan.amounts:
+            entry = await reserve(
+                session,
+                theft=theft,
+                account_id=account_id,
+                bank=info["bank"],
+                wanted=part,
+                s_max=int(info["s_max"]),
+                free_balance=info.get("free_balance"),
+            )
+            if entry is None:
+                break
+            entry.basis = plan.basis
+            entry.kind = plan.rule.result_kind
+            body = {
+                "account_id": account_id,
+                "amount": entry.amount,
+                "basis": plan.basis,
+                "evidence": plan.evidence,
+            }
+            if plan.channel:
+                body["channel"] = plan.channel
+            await send_action(
+                clients,
+                session,
+                run,
+                case,
+                "REQUEST_FREEZE",
+                body,
+                ledger=entry,
+                summary=f"REQUEST_FREEZE {account_id} {entry.amount:,} Tk under {plan.basis}",
+                basis=plan.basis,
+            )
+
+
+async def _handle_missing(
+    clients: CityClients,
+    session: AsyncSession,
+    run: Run,
+    case: Case,
+    engine: dict,
+    account_id: str,
+    info: dict,
+    wanted: int,
+    bag: EvidenceBag,
+    missing: Missing,
+) -> None:
+    waiting = engine.setdefault("waiting", {})
+    if waiting.get(account_id) != missing.needs:
+        waiting[account_id] = missing.needs
+        await add_doubt(
+            session,
+            case.case_uid,
+            f"Freeze at {account_id} waits for {', '.join(missing.needs)} "
+            f"({missing.rule.doc_id if missing.rule else 'no rule'})",
+        )
+    for need in missing.needs:
+        if need == STATEMENT:
+            await _ensure_ask(
+                clients,
+                session,
+                run,
+                case,
+                engine,
+                "HOW_IT_HAPPENED",
+                f"{info['bank']} needs a statement",
+            )
+        elif need == POLICE_REPORT:
+            await _ensure_ask(
+                clients,
+                session,
+                run,
+                case,
+                engine,
+                "POLICE_REPORT",
+                f"{info['bank']} needs a police report above its limit",
+            )
+        elif need == APPROVAL and account_id not in engine.setdefault("escalated", []):
+            engine["escalated"].append(account_id)
+            await send_action(
+                clients,
+                session,
+                run,
+                case,
+                "ESCALATE",
+                {"account_id": account_id, "amount": wanted, "evidence": bag.trace_refs},
+                summary=f"ESCALATE {account_id} {wanted:,} Tk for approval",
+                reason="The bank's rule needs an approval above its limit",
+            )
+
+
+async def _maintain_temporary(
+    clients: CityClients,
+    session: AsyncSession,
+    run: Run,
+    case: Case,
+    theft: Theft,
+    engine: dict,
+    now: datetime,
+) -> None:
+    entries = await session.scalars(
+        select(LedgerEntry).where(
+            LedgerEntry.theft_uid == theft.theft_uid, LedgerEntry.state == "ACTIVE_TEMP"
+        )
+    )
+    renewed = engine.setdefault("renewed_for", {})
+    for entry in entries:
+        info = engine.get("nodes", {}).get(entry.account_id, {"entry_refs": []})
+        bag = await _bag(session, run, case, entry.account_id, info)
+        confirm = plan_confirm(entry.bank, entry.amount, entry.basis or "", bag)
+        if not isinstance(confirm, Missing):
+            entry.state = "CONFIRMING"
+            action = await send_action(
+                clients,
+                session,
+                run,
+                case,
+                "CONFIRM_FREEZE",
+                {
+                    "freeze_id": entry.freeze_id,
+                    "basis": confirm.basis,
+                    "evidence": confirm.evidence,
+                },
+                ledger=entry,
+                summary=f"CONFIRM_FREEZE {entry.freeze_id} ({entry.amount:,} Tk)",
+                basis=confirm.basis,
+            )
+            if action.state == ActionState.FAILED:
+                entry.state = "ACTIVE_TEMP"  # the confirmation never left; try again later
+            continue
+        for need in confirm.needs:
+            if need == POLICE_REPORT:
+                await _ensure_ask(
+                    clients,
+                    session,
+                    run,
+                    case,
+                    engine,
+                    "POLICE_REPORT",
+                    "Confirming this freeze needs a police report",
+                )
+        if entry.expires_at_city is None:
+            continue
+        accepted = entry.expires_at_city - timedelta(minutes=TEMP_MINUTES_DEFAULT)
+        due = accepted + timedelta(minutes=RENEW_MINUTES_AFTER_ACCEPTANCE)
+        if now >= due and renewed.get(entry.freeze_id) != entry.expires_at_city.isoformat():
+            renewed[entry.freeze_id] = entry.expires_at_city.isoformat()
+            body = {
+                "account_id": entry.account_id,
+                "amount": entry.amount,
+                "basis": entry.basis,
+                "evidence": bag.trace_refs + bag.statements[:1],
+            }
+            await send_action(
+                clients,
+                session,
+                run,
+                case,
+                "REQUEST_FREEZE",
+                body,
+                ledger=entry,
+                summary=f"Renew temporary freeze {entry.freeze_id} ({entry.amount:,} Tk)",
+                reason="A temporary freeze ends 20 city minutes after acceptance (plan E6)",
+                basis=entry.basis,
+            )
+
+
+# --- asks, watches, retries ------------------------------------------------------------------
+
+
+async def _ensure_ask(
+    clients: CityClients,
+    session: AsyncSession,
+    run: Run,
+    case: Case,
+    engine: dict,
+    info_kind: str,
+    reason: str,
+) -> None:
+    asked = engine.setdefault("asked", [])
+    if info_kind in asked:
+        return
+    asked.append(info_kind)
+    await send_action(
+        clients,
+        session,
+        run,
+        case,
+        "ASK_CALLER",
+        {"info": info_kind},
+        summary=f"ASK_CALLER {info_kind}",
+        reason=reason,
+    )
+
+
+async def _ensure_watches(
+    clients: CityClients, session: AsyncSession, run: Run, case: Case, engine: dict
+) -> None:
+    watched = engine.setdefault("watched", [])
+    for account_id, info in engine.get("nodes", {}).items():
+        if account_id in watched or info["verdict"] == HONEST or info["s_max"] < MIN_REQUEST_TAKA:
+            continue
+        watched.append(account_id)
+        await send_action(
+            clients,
+            session,
+            run,
+            case,
+            "WATCH_ACCOUNT",
+            {"account_id": account_id, "minutes": WATCH_MINUTES},
+            summary=f"WATCH_ACCOUNT {account_id} for {WATCH_MINUTES} min",
+            reason="It still holds stolen money; any movement re-traces at once",
+        )
+
+
+async def _retry_actions(
+    clients: CityClients, session: AsyncSession, run: Run, case: Case, engine: dict
+) -> None:
+    actions = await session.scalars(
+        select(Action).where(
+            Action.case_uid == case.case_uid,
+            Action.state.in_([ActionState.RETRY_WAIT, ActionState.UNCERTAIN]),
+        )
+    )
+    listed = engine.setdefault("listed_for", [])
+    for action in actions:
+        ledger = await session.scalar(
+            select(LedgerEntry).where(LedgerEntry.action_uid == action.action_uid)
+        )
+        if action.state == ActionState.RETRY_WAIT and action.attempts < 6:
+            await resend_action(clients, session, run, case, action, ledger)
+        elif action.state == ActionState.UNCERTAIN and action.type == "REQUEST_FREEZE":
+            key = str(action.action_uid)
+            if listed.count(key) < 2:
+                listed.append(key)
+                await send_action(
+                    clients,
+                    session,
+                    run,
+                    case,
+                    "LIST_REQUESTS",
+                    {},
+                    summary="LIST_REQUESTS to find a timed-out freeze request",
+                    reason="After a 504 the request may or may not have reached the bank (R5)",
+                )
