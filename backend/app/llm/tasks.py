@@ -78,7 +78,9 @@ ANSWER_SCHEMA = {
 }
 
 
-async def llm_intake(llm: LlmClient, session, text: str, run_uid) -> tuple[dict, LlmResult] | None:
+async def llm_intake(
+    llm: LlmClient, session, text: str, run_uid, sender_name: str = ""
+) -> tuple[dict, LlmResult] | None:
     result = await llm.call(
         session,
         task="intake",
@@ -87,6 +89,7 @@ async def llm_intake(llm: LlmClient, session, text: str, run_uid) -> tuple[dict,
         schema=INTAKE_SCHEMA,
         run_uid=run_uid,
         timeout=8,
+        known_names=[sender_name] if sender_name else None,
     )
     if result is None or result.data.get("kind") not in KINDS:
         return None

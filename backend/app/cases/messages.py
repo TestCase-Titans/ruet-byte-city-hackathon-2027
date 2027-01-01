@@ -43,7 +43,13 @@ async def on_message(context: HandlerContext, session: AsyncSession, run: Run, e
     )
     if intake.kind == rules.UNCLEAR:
         # The LLM is asked only when the keywords cannot tell (plan §10: money only where needed).
-        answer = await llm_intake(get_llm(), session, event.get("text", ""), run.run_uid)
+        answer = await llm_intake(
+            get_llm(),
+            session,
+            event.get("text", ""),
+            run.run_uid,
+            sender_name=customer.get("name", ""),
+        )
         if answer is not None:
             data, result = answer
             intake.kind = data["kind"]
