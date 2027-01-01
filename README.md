@@ -11,6 +11,16 @@ Byte City AI Hackathon, Mission 02 (Golden Hour) · RUET CSE Fest 2K27 · Team *
 | **Health check** | <https://ruet-hackathon.pabak.dev/health> |
 | **Design documents** | [System design](docs/architecture.md) · [Build plan](docs/plan.md) · [Prior art](docs/prior-art.md) |
 
+### Sign in
+
+Open <https://ruet-hackathon.pabak.dev/> and use one of these accounts. The passwords were made only for this event.
+
+| Account | Email | Password |
+|---|---|---|
+| **Admin panel** | `admin@ruet-hackathon.pabak.dev` | `d7ddb276ca176ab4f6c38ae592ec56ddc4d19a067c920aab` |
+| **Byte City Bank officer** | `bcb@ruet-hackathon.pabak.dev` | `26eab6ad2e4e180d31fa288bedf83581c1ebfb087d809c18` |
+| **Neon Bank officer** | `neon@ruet-hackathon.pabak.dev` | `817b6cbb553ef206a1f145f776f23ace0582b2890338e037` |
+
 ![Money map of a theft case: the stolen 85,000 Tk traced through four banks and frozen in two accounts](docs/images/money-map.png)
 
 *One theft, four banks. The customer lost 85,000 Tk. The service found it in two accounts at two other banks, froze all of it, and left the three accounts it judged honest alone.*
