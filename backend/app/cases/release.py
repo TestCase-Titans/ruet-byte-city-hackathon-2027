@@ -19,7 +19,17 @@ from app.city.lookups import get_account_view
 from app.contract import ActionState, Outcome
 from app.jobs.queue import enqueue_advance
 from app.log import get_logger
-from app.models import Action, Case, CaseMessage, Evidence, LedgerEntry, Message, Run
+from app.models import (
+    Action,
+    Case,
+    CaseMessage,
+    Evidence,
+    LedgerEntry,
+    Message,
+    Run,
+    Taint,
+    Theft,
+)
 from app.policy.gate import EvidenceBag
 from app.policy.rules import RuleBook
 from app.runs.clock import city_now
@@ -255,6 +265,25 @@ async def _decide(
         else:
             missing.append(kind)
     plan_ok = bool(rules) and not missing
+    # A staged history: the "regular" sender itself received stolen money tonight. Earlier
+    # payments from a mule do not support the story, so the freeze stays.
+    sender = release.get("sender")
+    if sender and release["supported"]:
+        tainted = await session.scalar(
+            select(Taint.account_id)
+            .join(Theft, Theft.theft_uid == Taint.theft_uid)
+            .where(Theft.run_uid == run.run_uid, Taint.account_id == sender)
+            .limit(1)
+        )
+        if tainted is not None:
+            release["supported"] = False
+            release["contradicted"] = True
+            await add_doubt(
+                session,
+                case.case_uid,
+                f"The sender {sender} of the frozen payment is itself in a theft trace tonight",
+                "HIGH",
+            )
     if release["supported"] and not release["contradicted"] and plan_ok:
         release["decision"] = "RELEASE"
         reason = (
