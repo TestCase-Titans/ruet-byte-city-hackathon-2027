@@ -18,3 +18,4 @@ dist/
 *.egg-info/
 backend/uv.lock.bak
 frontend/.vite/
+*.tsbuildinfo
