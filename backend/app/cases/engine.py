@@ -21,7 +21,18 @@ from app.city.client import CityClients
 from app.city.lookups import get_account_view
 from app.contract import HELD_STATES, ActionState
 from app.ledger.ledger import MIN_REQUEST_TAKA, reserve
-from app.models import Action, Case, Evidence, LedgerEntry, Run, Taint, Theft, Transfer
+from app.models import (
+    Action,
+    Case,
+    Evidence,
+    LedgerEntry,
+    Rule,
+    Run,
+    RunDocument,
+    Taint,
+    Theft,
+    Transfer,
+)
 from app.policy.gate import (
     APPROVAL,
     POLICE_REPORT,
@@ -31,6 +42,7 @@ from app.policy.gate import (
     plan_confirm,
     plan_freeze,
 )
+from app.policy.rules import RuleBook, library, run_book
 from app.runs.clock import city_now
 from app.tracing.model import AccountView, NodeResult
 from app.tracing.scores import HONEST, MULE, MuleContext, mule_score
@@ -57,7 +69,12 @@ async def advance_case(clients: CityClients, session: AsyncSession, case_uid: uu
     engine = copy.deepcopy(case.engine or {})
     theft = await session.scalar(select(Theft).where(Theft.case_uid == case.case_uid))
 
-    if case.kind == "THEFT" and theft is not None:
+    book = await run_rulebook(session, run)
+
+    if case.kind == "THEFT" and theft is not None and case.state == "REVIEW":
+        # A closed case acts again only to confirm freezes whose rule was withdrawn.
+        await _maintain_temporary(clients, session, run, case, theft, engine, now, book)
+    elif case.kind == "THEFT" and theft is not None:
         await _ensure_ask(
             clients,
             session,
@@ -70,13 +87,28 @@ async def advance_case(clients: CityClients, session: AsyncSession, case_uid: uu
         if _needs_trace(engine, now):
             await _trace(clients, session, run, case, theft, engine, now)
         await _retry_actions(clients, session, run, case, engine)
-        await _plan_freezes(clients, session, run, case, theft, engine, now)
-        await _maintain_temporary(clients, session, run, case, theft, engine, now)
+        await _plan_freezes(clients, session, run, case, theft, engine, now, book)
+        await _maintain_temporary(clients, session, run, case, theft, engine, now, book)
         await _ensure_watches(clients, session, run, case, engine)
 
     case.engine = engine
     await maybe_close(clients, session, run, case, theft, engine, now)
     case.engine = dict(engine)
+
+
+async def run_rulebook(session: AsyncSession, run: Run) -> RuleBook:
+    """The rules as they stand in this run: a RULE_CHANGE belongs to its own run only."""
+    withdrawn = set(
+        await session.scalars(
+            select(RunDocument.doc_id).where(
+                RunDocument.run_uid == run.run_uid, RunDocument.withdrawn_at_city.isnot(None)
+            )
+        )
+    )
+    extra = [
+        rule.spec for rule in await session.scalars(select(Rule).where(Rule.run_uid == run.run_uid))
+    ]
+    return run_book(withdrawn, extra) if withdrawn or extra else library()
 
 
 def _needs_trace(engine: dict, now: datetime) -> bool:
@@ -258,6 +290,7 @@ async def _plan_freezes(
     theft: Theft,
     engine: dict,
     now: datetime,
+    book: RuleBook,
 ) -> None:
     theft_established = (theft.theft_score or 0) >= 4
     nodes = engine.get("nodes", {})
@@ -284,7 +317,7 @@ async def _plan_freezes(
         if held is not None:
             continue
         bag = await _bag(session, run, case, account_id, info)
-        plan = plan_freeze(info["bank"], wanted, bag, now, money_moving=info["moving"])
+        plan = plan_freeze(info["bank"], wanted, bag, now, money_moving=info["moving"], book=book)
         if isinstance(plan, Missing):
             await _handle_missing(
                 clients, session, run, case, engine, account_id, info, wanted, bag, plan
@@ -408,17 +441,20 @@ async def _maintain_temporary(
     theft: Theft,
     engine: dict,
     now: datetime,
+    book: RuleBook,
 ) -> None:
     entries = await session.scalars(
         select(LedgerEntry).where(
-            LedgerEntry.theft_uid == theft.theft_uid, LedgerEntry.state == "ACTIVE_TEMP"
+            LedgerEntry.theft_uid == theft.theft_uid,
+            LedgerEntry.state.in_(["ACTIVE_TEMP", "UNDER_REVIEW"]),
         )
     )
     renewed = engine.setdefault("renewed_for", {})
     for entry in entries:
         info = engine.get("nodes", {}).get(entry.account_id, {"entry_refs": []})
         bag = await _bag(session, run, case, entry.account_id, info)
-        confirm = plan_confirm(entry.bank, entry.amount, entry.basis or "", bag)
+        confirm = plan_confirm(entry.bank, entry.amount, entry.basis or "", bag, book=book)
+        before = entry.state
         if not isinstance(confirm, Missing):
             await resolve_doubts(session, case.case_uid, f"Freeze at {entry.account_id} waits for")
             entry.state = "CONFIRMING"
@@ -438,7 +474,7 @@ async def _maintain_temporary(
                 basis=confirm.basis,
             )
             if action.state == ActionState.FAILED:
-                entry.state = "ACTIVE_TEMP"  # the confirmation never left; try again later
+                entry.state = before  # the confirmation never left; try again later
             continue
         for need in confirm.needs:
             if need == POLICE_REPORT:
@@ -451,7 +487,7 @@ async def _maintain_temporary(
                     "POLICE_REPORT",
                     "Confirming this freeze needs a police report",
                 )
-        if entry.expires_at_city is None:
+        if entry.state != "ACTIVE_TEMP" or entry.expires_at_city is None:
             continue
         accepted = entry.expires_at_city - timedelta(minutes=TEMP_MINUTES_DEFAULT)
         due = accepted + timedelta(minutes=RENEW_MINUTES_AFTER_ACCEPTANCE)

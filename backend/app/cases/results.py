@@ -12,8 +12,18 @@ from app.contract import ActionState, EventKind
 from app.jobs.dispatch import HandlerContext, handles
 from app.jobs.queue import enqueue_advance, flag_retrace
 from app.log import get_logger
-from app.models import Action, Case, CaseMessage, Evidence, Freeze, LedgerEntry, Run
-from app.policy.rules import library
+from app.models import (
+    Action,
+    Case,
+    CaseMessage,
+    Evidence,
+    Freeze,
+    LedgerEntry,
+    Rule,
+    Run,
+    RunDocument,
+)
+from app.policy.rules import library, replacement_rules
 from app.runs.identity import parse_city_time
 
 log = get_logger(__name__)
@@ -133,11 +143,15 @@ async def on_action_result(
         if status == "ACCEPTED":
             ledger.state = "ACTIVE_PERM"
             ledger.kind = "PERMANENT"
+            ledger.basis = action.body.get("basis", ledger.basis)
             await _upsert_freeze(session, run, ledger, action.case_uid, at_city)
             summary = f"Freeze {ledger.freeze_id} confirmed: now PERMANENT"
         else:
             reason = result.get("reason")
-            ledger.state = "LAPSED" if reason == "FREEZE_ENDED" else "ACTIVE_TEMP"
+            if reason == "FREEZE_ENDED":
+                ledger.state = "LAPSED"
+            else:  # back to where it was: temporary, or permanent under review
+                ledger.state = "UNDER_REVIEW" if ledger.kind == "PERMANENT" else "ACTIVE_TEMP"
             summary = f"Confirmation of {ledger.freeze_id} REJECTED: {reason}"
             if case is not None:
                 await add_doubt(session, case.case_uid, summary, "HIGH")
@@ -353,3 +367,85 @@ async def on_freeze_lapsed(
         city_time=parse_city_time(event.get("at")),
     )
     await enqueue_advance(session, run.run_uid, case.case_uid)
+
+
+@handles(EventKind.RULE_CHANGE)
+async def on_rule_change(
+    _context: HandlerContext, session: AsyncSession, run: Run, event: dict
+) -> None:
+    """A bank withdrew a rule in this run only (plan 7.4). Freezes under it must be confirmed
+    again under the new document; a closed case accepts actions while it has such a freeze."""
+    withdrawn = event.get("withdrawn")
+    document = event.get("document") or {}
+    new_id = document.get("id")
+    at_city = parse_city_time(event.get("at"))
+    if withdrawn:
+        await session.merge(
+            RunDocument(
+                run_uid=run.run_uid,
+                doc_id=withdrawn,
+                withdrawn_at_city=at_city,
+                from_rule_change_n=event["n"],
+            )
+        )
+    if new_id:
+        await session.merge(
+            RunDocument(
+                run_uid=run.run_uid, doc_id=new_id, payload=document, from_rule_change_n=event["n"]
+            )
+        )
+        for spec in replacement_rules(withdrawn or "", new_id):
+            session.add(
+                Rule(
+                    run_uid=run.run_uid,
+                    doc_id=new_id,
+                    bank=spec["bank"],
+                    applies_to=spec["applies_to"],
+                    spec=spec,
+                    quote=spec["quote"],
+                    parsed_by="FALLBACK",
+                    confidence=0.3,
+                )
+            )
+    touched = set()
+    for item in event.get("freezes_under_review") or []:
+        freeze_id = item if isinstance(item, str) else (item or {}).get("freeze_id")
+        ledger = await session.scalar(
+            select(LedgerEntry).where(
+                LedgerEntry.run_uid == run.run_uid, LedgerEntry.freeze_id == freeze_id
+            )
+        )
+        if ledger is None:
+            continue
+        ledger.state = "UNDER_REVIEW"
+        freeze = await session.get(Freeze, (run.run_uid, freeze_id))
+        if freeze is not None:
+            freeze.status = "UNDER_REVIEW"
+            if freeze.case_uid:
+                touched.add(freeze.case_uid)
+    bank = event.get("bank")
+    open_cases = await session.scalars(
+        select(Case).where(Case.run_uid == run.run_uid, Case.state != "CLOSED")
+    )
+    touched |= {case.case_uid for case in open_cases if bank in (case.banks_involved or [])}
+    for case_uid in touched:
+        case = await session.get(Case, case_uid)
+        if case.state == "CLOSED":
+            case.state = "REVIEW"  # acts again only to confirm its freezes under review
+        await add_doubt(
+            session,
+            case_uid,
+            f"{bank} withdrew {withdrawn} tonight; "
+            f"its freezes must be confirmed again under {new_id}",
+            "HIGH",
+        )
+        await record_step(
+            session,
+            run_uid=run.run_uid,
+            case_uid=case_uid,
+            type="RESULT",
+            summary=f"RULE_CHANGE at {bank}: {withdrawn} withdrawn, {new_id} in force",
+            city_time=at_city,
+            basis=new_id,
+        )
+        await enqueue_advance(session, run.run_uid, case_uid)

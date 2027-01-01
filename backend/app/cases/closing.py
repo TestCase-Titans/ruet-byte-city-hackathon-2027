@@ -19,7 +19,14 @@ from app.ledger.ledger import MIN_REQUEST_TAKA, frozen_permanently
 from app.models import Action, Case, Doubt, Evidence, LedgerEntry, Message, Run, Theft
 
 CLOSE_BEFORE_END_MINUTES = 3
-OPEN_LEDGER_STATES = ("RESERVED", "REQUESTED", "UNCERTAIN", "ACTIVE_TEMP", "CONFIRMING")
+OPEN_LEDGER_STATES = (
+    "RESERVED",
+    "REQUESTED",
+    "UNCERTAIN",
+    "ACTIVE_TEMP",
+    "CONFIRMING",
+    "UNDER_REVIEW",
+)
 IN_FLIGHT = (
     ActionState.SENDING,
     ActionState.SENT,
@@ -88,6 +95,30 @@ async def maybe_close(
     now: datetime,
 ) -> None:
     if case.state == "CLOSED" or case.city_case_id is None:
+        return
+    if case.state == "REVIEW":
+        reviewing = (
+            await session.scalar(
+                select(LedgerEntry.ledger_uid)
+                .where(
+                    LedgerEntry.theft_uid == theft.theft_uid,
+                    LedgerEntry.state.in_(["UNDER_REVIEW", "CONFIRMING"]),
+                )
+                .limit(1)
+            )
+            if theft
+            else None
+        )
+        if reviewing is None:
+            case.state = "CLOSED"  # already closed in the city; the review is done
+            await record_step(
+                session,
+                run_uid=run.run_uid,
+                case_uid=case.case_uid,
+                type="CLOSE",
+                summary="Review finished: freezes confirmed under the new rule",
+                city_time=now,
+            )
         return
     ending = run.ends_at_city is not None and run.ends_at_city - now <= timedelta(
         minutes=CLOSE_BEFORE_END_MINUTES

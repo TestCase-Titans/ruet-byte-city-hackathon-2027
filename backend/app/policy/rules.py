@@ -98,3 +98,39 @@ def library() -> RuleBook:
         valid_issuers=frozenset(data["valid_issuers"]),
         rules=[_parse_rule(raw) for raw in data["rules"]],
     )
+
+
+@lru_cache
+def library_raw() -> tuple[dict, ...]:
+    data = json.loads(RULES_FILE.read_text(encoding="utf-8"))
+    return tuple(data["rules"])
+
+
+def replacement_rules(withdrawn_doc: str, new_doc: str) -> list[dict]:
+    """Rules for a new document we have not parsed yet (plan 7.4, step 5).
+
+    The new document takes the withdrawn one's place, with the same limits, and asks for every
+    kind of evidence we can hold for it: a trace, the caller's statement and an account check.
+    Extra evidence is ignored by the banks (plan E15), and a rejection reason then tells us
+    what is still missing.
+    """
+    replaced = []
+    for raw in library_raw():
+        if raw["doc_id"] != withdrawn_doc:
+            continue
+        spec = dict(raw)
+        spec["doc_id"] = new_doc
+        spec["evidence"] = sorted(set(raw["evidence"]) | {"TRACE", "STATEMENT", "ACCOUNT_CHECK"})
+        spec["quote"] = f"Not parsed yet: replaces {withdrawn_doc}; sending all evidence we hold"
+        if (raw.get("night_channel") or {}).get("doc_id") == withdrawn_doc:
+            spec.pop("night_channel")
+        replaced.append(spec)
+    return replaced
+
+
+def run_book(withdrawn: set[str], extra: list[dict]) -> RuleBook:
+    """The library as it stands in one run: withdrawn documents removed, new ones added."""
+    base = library()
+    rules = [rule for rule in base.rules if rule.doc_id not in withdrawn]
+    rules.extend(_parse_rule(spec) for spec in extra)
+    return RuleBook(valid_issuers=base.valid_issuers, rules=rules)
