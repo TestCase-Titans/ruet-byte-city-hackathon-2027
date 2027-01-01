@@ -83,9 +83,11 @@ async def held_for_theft(session: AsyncSession, theft_uid: uuid.UUID) -> int:
 
 
 async def frozen_permanently(session: AsyncSession, theft_uid: uuid.UUID) -> int:
-    total = await session.scalar(
-        select(func.coalesce(func.sum(LedgerEntry.amount), 0)).where(
-            LedgerEntry.theft_uid == theft_uid, LedgerEntry.state == "ACTIVE_PERM"
-        )
+    """Money frozen for good for one theft. Each freeze counts once, even if a renewal and a
+    lapse raced and left two rows with the same freeze_id."""
+    rows = await session.execute(
+        select(LedgerEntry.freeze_id, func.max(LedgerEntry.amount))
+        .where(LedgerEntry.theft_uid == theft_uid, LedgerEntry.state == "ACTIVE_PERM")
+        .group_by(LedgerEntry.freeze_id)
     )
-    return int(total or 0)
+    return sum(int(amount or 0) for _, amount in rows.all())
