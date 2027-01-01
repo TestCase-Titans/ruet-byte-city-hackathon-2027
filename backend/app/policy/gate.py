@@ -6,7 +6,7 @@ separate requests, and sets the night channel. If evidence is missing, it says w
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from app.policy.rules import Rule, RuleBook, library
 
@@ -60,8 +60,18 @@ class Missing:
     rule: Rule | None = None
 
 
+# Byte City times are +06:00. The database hands times back in UTC, so a window like the OHB
+# night desk (23:30-06:00) must be checked on the city's own clock, never the raw value.
+CITY_TZ = timezone(timedelta(hours=6))
+
+
+def city_local(at_city: datetime) -> datetime:
+    return at_city.astimezone(CITY_TZ) if at_city.tzinfo else at_city
+
+
 def _channel(rule: Rule, at_city: datetime) -> str | None:
-    if rule.night_channel and rule.night_channel.applies(at_city.timetz().replace(tzinfo=None)):
+    local = city_local(at_city).time()
+    if rule.night_channel and rule.night_channel.applies(local):
         return rule.night_channel.channel
     return None
 
