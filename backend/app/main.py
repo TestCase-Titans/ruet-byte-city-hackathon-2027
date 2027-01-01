@@ -15,6 +15,7 @@ from app.db import dispose_engine
 from app.events.receiver import router as events_router
 from app.jobs.worker import Worker
 from app.log import configure_logging, get_logger
+from app.portal.api import router as portal_router
 from app.runs import lifecycle as _run_handlers  # noqa: F401  (registers handlers)
 
 log = get_logger(__name__)
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
         title="Golden Hour", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
     )
     app.include_router(events_router)
+    app.include_router(portal_router)
 
     @app.get("/health")
     async def health() -> dict:

@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     max_gap_wait_seconds: float = 3.0
 
     max_event_bytes: int = Field(default=1_000_000)
+    # Portal cookies are Secure on the server (HTTPS); plain http works locally.
+    cookie_secure: bool = False
     log_level: str = "INFO"
 
     def city_sources(self) -> list[CitySource]:
