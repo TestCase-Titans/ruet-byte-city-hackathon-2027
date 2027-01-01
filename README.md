@@ -42,3 +42,12 @@ An AI service that every bank in Byte City can subscribe to. When a customer rep
 cd backend
 .venv\Scripts\python -m pytest -q
 ```
+
+## Optional tasks and how to check them
+
+| Task | How to check |
+|---|---|
+| **Linked cases** | Open a case whose stolen money reached an account that another case's money also reached. The case list shows a `linked` badge, and the case page has a **Linked cases** card naming the shared accounts. An officer sees a link only through accounts at their own bank |
+| **Money map** | The case page draws the traced accounts bank by bank, with what each holds and what was frozen |
+| **Private logs** | `scripts/check-private-logs.sh` on the server searches the backend and proxy logs and the step, LLM-call and doubt tables for phone numbers. `PASS` means none were found |
+| **Officer corrections** | On a theft case, **Officer corrections** → choose an account, say it is or is not a mule, give a reason. The case records a `CORRECTION` step. In a later case, a similar account (same bank, same account type, most signals shared) whose verdict is `UNCLEAR` follows the correction, and its timeline shows "Correction applied". A clear `MULE` or `HONEST` verdict is never overridden: the step says "noted, not applied". A correction never creates a freeze basis or raises an amount |

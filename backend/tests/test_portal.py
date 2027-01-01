@@ -110,3 +110,11 @@ async def test_wrong_password_is_refused(new_client):
             "/api/auth/login", json={"email": "bcb@example.com", "password": "not-the-password"}
         )
         assert response.status_code == 401
+
+
+async def test_a_request_right_after_sign_in_sees_the_session(new_client):
+    """The sign-in transaction commits before the response is sent."""
+    await make_user("fast@example.com", "ADMIN", None)
+    async with new_client() as client:
+        assert (await login(client, "fast@example.com")).status_code == 200
+        assert (await client.get("/api/me")).status_code == 200

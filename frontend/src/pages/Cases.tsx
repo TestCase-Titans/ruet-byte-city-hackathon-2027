@@ -36,6 +36,14 @@ export default function Cases() {
                   {row.city_case_id ?? "–"}
                 </Link>{" "}
                 <span className="text-xs text-slate-400">{row.kind}</span>
+                {row.linked_count > 0 && (
+                  <span
+                    className="ml-1 rounded bg-violet-100 px-1.5 text-xs text-violet-800"
+                    title="Stolen money of another case reached the same account"
+                  >
+                    linked {row.linked_count}
+                  </span>
+                )}
               </td>
               <td>{row.run.city_run_id}</td>
               <td>{clock(row.opened_at_city)}</td>

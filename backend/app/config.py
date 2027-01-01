@@ -50,6 +50,16 @@ class Settings(BaseSettings):
     max_gap_wait_seconds: float = 3.0
 
     max_event_bytes: int = Field(default=1_000_000)
+    # LLM (plan §10). "auto" uses the LLM when a key is set; "off" never calls it.
+    google_api_key: str = ""
+    llm_mode: str = "auto"
+    llm_model: str = "gemma-4-31b-it"
+    llm_fallback_model: str = "gemini-3.1-flash-lite"  # unverified id; set LLM_FALLBACK_MODEL
+    llm_timeout_seconds: float = 10.0
+    llm_primary_timeout_seconds: float = 6.0
+    llm_tokens_per_minute: int = 16_000
+    llm_requests_per_minute: int = 30
+
     # Portal cookies are Secure on the server (HTTPS); plain http works locally.
     cookie_secure: bool = False
     log_level: str = "INFO"

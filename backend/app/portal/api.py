@@ -2,14 +2,16 @@
 
 import uuid
 from datetime import UTC, datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.cases.corrections import CorrectionRefused, add_correction
 from app.config import get_settings
-from app.contract import BANKS
+from app.contract import ACCOUNT_PREFIX_TO_BANK, BANKS
 from app.documents import load_library, standing_on
 from app.models import Action, BankOrg, Case, LedgerEntry, LlmCall, Notice, Run, User
 from app.portal.auth import (
@@ -24,7 +26,8 @@ from app.portal.auth import (
     start_session,
     verify_password,
 )
-from app.portal.views import case_detail, case_summary
+from app.portal.views import case_detail, case_summary, sees_everything
+from app.runs.clock import city_now
 
 router = APIRouter(prefix="/api")
 
@@ -59,7 +62,9 @@ def _me(principal: Principal) -> dict:
 
 
 @router.post("/auth/signup", status_code=201)
-async def signup(body: SignUp, session: AsyncSession = Depends(db_session)) -> dict:
+async def signup(
+    body: SignUp, session: AsyncSession = Depends(db_session, scope="function")
+) -> dict:
     bank = body.bank.upper()
     if bank not in BANKS:
         raise HTTPException(400, "Unknown bank")
@@ -82,7 +87,9 @@ async def signup(body: SignUp, session: AsyncSession = Depends(db_session)) -> d
 
 @router.post("/auth/login")
 async def login(
-    body: Credentials, response: Response, session: AsyncSession = Depends(db_session)
+    body: Credentials,
+    response: Response,
+    session: AsyncSession = Depends(db_session, scope="function"),
 ) -> dict:
     user = await session.scalar(select(User).where(User.email == body.email.lower()))
     if user is None or not verify_password(body.password, user.password_hash):
@@ -98,7 +105,9 @@ async def login(
 
 @router.post("/auth/logout")
 async def logout(
-    request: Request, response: Response, session: AsyncSession = Depends(db_session)
+    request: Request,
+    response: Response,
+    session: AsyncSession = Depends(db_session, scope="function"),
 ) -> dict:
     await end_session(session, request, response)
     return {"ok": True}
@@ -114,7 +123,8 @@ async def me(principal: Principal = Depends(current_principal)) -> dict:
 
 @router.get("/admin/banks")
 async def list_banks(
-    _: Principal = Depends(require_admin), session: AsyncSession = Depends(db_session)
+    _: Principal = Depends(require_admin),
+    session: AsyncSession = Depends(db_session, scope="function"),
 ) -> list[dict]:
     orgs = {org.bank: org for org in await session.scalars(select(BankOrg))}
     result = []
@@ -141,7 +151,7 @@ async def change_bank(
     bank: str,
     action: str,
     principal: Principal = Depends(require_admin),
-    session: AsyncSession = Depends(db_session),
+    session: AsyncSession = Depends(db_session, scope="function"),
 ) -> dict:
     status = {"approve": "APPROVED", "suspend": "SUSPENDED", "reinstate": "APPROVED"}.get(action)
     bank = bank.upper()
@@ -163,7 +173,7 @@ async def change_bank(
 async def list_users(
     status: str | None = None,
     _: Principal = Depends(require_admin),
-    session: AsyncSession = Depends(db_session),
+    session: AsyncSession = Depends(db_session, scope="function"),
 ) -> list[dict]:
     query = select(User).where(User.role == "OFFICER").order_by(User.created_at)
     if status:
@@ -185,7 +195,7 @@ async def change_user(
     user_uid: uuid.UUID,
     action: str,
     principal: Principal = Depends(require_admin),
-    session: AsyncSession = Depends(db_session),
+    session: AsyncSession = Depends(db_session, scope="function"),
 ) -> dict:
     user = await session.get(User, user_uid)
     status = {"approve": "APPROVED", "reject": "REJECTED"}.get(action)
@@ -204,7 +214,8 @@ async def change_user(
 
 @router.get("/admin/overview")
 async def overview(
-    _: Principal = Depends(require_admin), session: AsyncSession = Depends(db_session)
+    _: Principal = Depends(require_admin),
+    session: AsyncSession = Depends(db_session, scope="function"),
 ) -> dict:
     runs = list(await session.scalars(select(Run).order_by(Run.created_at.desc()).limit(10)))
     failed = list(
@@ -271,12 +282,17 @@ def _visible(query, principal: Principal):
 async def list_cases(
     run_uid: uuid.UUID | None = None,
     principal: Principal = Depends(require_viewer),
-    session: AsyncSession = Depends(db_session),
+    session: AsyncSession = Depends(db_session, scope="function"),
 ) -> list[dict]:
     query = _visible(select(Case).order_by(Case.created_at.desc()).limit(200), principal)
     if run_uid:
         query = query.where(Case.run_uid == run_uid)
-    rows = [await case_summary(session, case) for case in await session.scalars(query)]
+    rows = [
+        await case_summary(
+            session, case, None if sees_everything(principal, case) else principal.user.bank
+        )
+        for case in await session.scalars(query)
+    ]
     order = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
     rows.sort(key=lambda row: (row["state"] == "CLOSED", order[row["urgency"]["level"]]))
     return rows
@@ -286,7 +302,7 @@ async def list_cases(
 async def get_case(
     case_uid: uuid.UUID,
     principal: Principal = Depends(require_viewer),
-    session: AsyncSession = Depends(db_session),
+    session: AsyncSession = Depends(db_session, scope="function"),
 ) -> dict:
     case = await session.get(Case, case_uid)
     if case is None or (not principal.is_admin and principal.user.bank not in case.banks_involved):
@@ -294,9 +310,48 @@ async def get_case(
     return await case_detail(session, case, principal)
 
 
+class CorrectionIn(BaseModel):
+    account_id: str = Field(min_length=3, max_length=32)
+    says: Literal["NOT_A_MULE", "IS_A_MULE"]
+    reason: str = Field(min_length=3, max_length=500)
+
+
+@router.post("/cases/{case_uid}/corrections", status_code=201)
+async def correct_case(
+    case_uid: uuid.UUID,
+    body: CorrectionIn,
+    principal: Principal = Depends(require_viewer),
+    session: AsyncSession = Depends(db_session, scope="function"),
+) -> dict:
+    """An officer marks the code's verdict on an account wrong (optional task). Only the
+    victim's bank or the bank holding the account may; the code keeps every hard rule."""
+    case = await session.get(Case, case_uid)
+    if case is None or (not principal.is_admin and principal.user.bank not in case.banks_involved):
+        raise HTTPException(404, "No such case")
+    account_bank = ACCOUNT_PREFIX_TO_BANK.get(body.account_id[:3])
+    if not sees_everything(principal, case) and principal.user.bank != account_bank:
+        raise HTTPException(403, "Only the victim's bank or the account's bank may correct this")
+    run = await session.get(Run, case.run_uid)
+    try:
+        correction = await add_correction(
+            session,
+            case,
+            officer_uid=principal.user.user_uid,
+            officer_bank=principal.user.bank or "ADMIN",
+            account_id=body.account_id,
+            says=body.says,
+            reason=body.reason,
+            now=city_now(run) if run else None,
+        )
+    except CorrectionRefused as refused:
+        raise HTTPException(400, str(refused)) from refused
+    return {"correction_uid": str(correction.correction_uid)}
+
+
 @router.get("/freezes")
 async def list_freezes(
-    principal: Principal = Depends(require_viewer), session: AsyncSession = Depends(db_session)
+    principal: Principal = Depends(require_viewer),
+    session: AsyncSession = Depends(db_session, scope="function"),
 ) -> list[dict]:
     query = (
         select(LedgerEntry)
@@ -364,7 +419,8 @@ def _notice_bank(principal: Principal, requested: str | None) -> str:
 
 @router.get("/notices")
 async def list_notices(
-    principal: Principal = Depends(require_viewer), session: AsyncSession = Depends(db_session)
+    principal: Principal = Depends(require_viewer),
+    session: AsyncSession = Depends(db_session, scope="function"),
 ) -> list[dict]:
     query = select(Notice).where(Notice.deleted_at.is_(None)).order_by(Notice.created_at.desc())
     if not principal.is_admin:
@@ -384,7 +440,7 @@ async def list_notices(
 async def add_notice(
     body: NoticeIn,
     principal: Principal = Depends(require_viewer),
-    session: AsyncSession = Depends(db_session),
+    session: AsyncSession = Depends(db_session, scope="function"),
 ) -> dict:
     notice = Notice(
         bank=_notice_bank(principal, body.bank), text=body.text, author_uid=principal.user.user_uid
@@ -410,7 +466,7 @@ async def replace_notice(
     notice_uid: uuid.UUID,
     body: NoticeIn,
     principal: Principal = Depends(require_viewer),
-    session: AsyncSession = Depends(db_session),
+    session: AsyncSession = Depends(db_session, scope="function"),
 ) -> dict:
     notice = await _own_notice(session, principal, notice_uid)
     notice.deleted_at = datetime.now(UTC)
@@ -424,7 +480,7 @@ async def replace_notice(
 async def remove_notice(
     notice_uid: uuid.UUID,
     principal: Principal = Depends(require_viewer),
-    session: AsyncSession = Depends(db_session),
+    session: AsyncSession = Depends(db_session, scope="function"),
 ) -> dict:
     notice = await _own_notice(session, principal, notice_uid)
     notice.deleted_at = datetime.now(UTC)

@@ -17,3 +17,4 @@ dist/
 .ruff_cache/
 *.egg-info/
 backend/uv.lock.bak
+frontend/.vite/

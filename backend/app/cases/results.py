@@ -212,7 +212,7 @@ async def _reconcile_uncertain(session, run, case, result: dict, at_city) -> str
     uncertain = await session.scalars(
         select(Action).where(
             Action.case_uid == case.case_uid,
-            Action.state == ActionState.UNCERTAIN,
+            Action.state.in_([ActionState.UNCERTAIN, ActionState.ADOPTED]),
             Action.type == "REQUEST_FREEZE",
         )
     )
@@ -254,7 +254,7 @@ async def _reconcile_uncertain(session, run, case, result: dict, at_city) -> str
             notes.append(
                 f"found timed-out request at {action.body.get('account_id')}: {match.get('status')}"
             )
-        elif checks >= 2:
+        elif action.state == ActionState.UNCERTAIN and checks >= 2:
             action.state = ActionState.FAILED
             action.error = "NOT_LISTED_TWICE"
             if ledger is not None:

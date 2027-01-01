@@ -6,6 +6,7 @@ fields; when the LLM is down, this is what runs. Everything it returns is a clai
 
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 _BANGLA_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
 _BANGLA_CHARS = re.compile(r"[\u0980-\u09FF]")
@@ -94,6 +95,18 @@ _RELEASE_WORDS = [
     "freeze kore",
     "chere din",
     "khule din",
+    # The holder cannot use their own money: a freeze complaint, whatever words it uses.
+    "can't withdraw",
+    "cannot withdraw",
+    "unable to withdraw",
+    "tulte parchi na",
+    "tulte pari na",
+    "tulte parina",
+    "tulte dicche na",
+    "withdraw korte parchi na",
+    "taka pathate parchi na",
+    "টাকা তুলতে পারছি না",
+    "তুলতে পারছি না",
     "ফ্রিজ",
     "আটকে",
     "আটকানো",
@@ -113,6 +126,11 @@ _OTHER_PERSON_WORDS = [
     "his account",
     "her account",
     "bou er",
+    "amar wife",
+    "amar bou",
+    "amar husband",
+    "amar stri",
+    "amar swami",
     "bour",
     "wife er",
     "husband er",
@@ -278,8 +296,42 @@ class Intake:
         return dict(self.__dict__)
 
 
+@lru_cache(maxsize=1024)
+def _pattern(word: str) -> re.Pattern:
+    """A Latin word must start at a word start ("bour" is not in "Harbour"); suffixes stay
+    allowed ("ammur" from "ammu"). Bangla words and punctuation match anywhere."""
+    if word.isascii() and word[:1].isalnum():
+        return re.compile(r"(?<![a-z0-9])" + re.escape(word))
+    return re.compile(re.escape(word))
+
+
 def _contains(text: str, words: list[str]) -> bool:
-    return any(word in text for word in words)
+    return any(_pattern(word).search(text) for word in words)
+
+
+# Short Banglish words, counted only as whole words ("er" in "Harbour Road er branch").
+_BANGLISH_SHORT_WORDS = {
+    "er",
+    "ta",
+    "ki",
+    "ke",
+    "na",
+    "ar",
+    "theke",
+    "ekta",
+    "ekhon",
+    "notun",
+    "keno",
+    "koto",
+    "diben",
+    "thikana",
+    "kothay",
+    "lagbe",
+    "apnara",
+    "amader",
+    "hoise",
+    "hoy",
+}
 
 
 def detect_language(text: str) -> str:
@@ -304,7 +356,10 @@ def detect_language(text: str) -> str:
         "din ",
     ]
     lowered = text.lower()
-    if sum(marker in lowered for marker in banglish_markers) >= 2:
+    words = set(re.findall(r"[a-z]+", lowered))
+    found = sum(marker in lowered for marker in banglish_markers)
+    found += len(words & _BANGLISH_SHORT_WORDS)
+    if found >= 2:
         return "banglish"
     return "en"
 

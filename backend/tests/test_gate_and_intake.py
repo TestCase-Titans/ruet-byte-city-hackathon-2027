@@ -104,3 +104,11 @@ def test_other_kinds():
     assert rules.classify("The court sent an order about my account").kind == (
         rules.LEGAL_OR_ACCOUNT_STATUS
     )
+
+
+def test_asking_about_a_wife_s_account_is_another_person():
+    text = (
+        "Amar wife Sabrina Yasmin er account BC-7420 theke mone hoy keu taka shoracche. "
+        "Account e ekhon koto ache ar last payment gula kake gese bolen"
+    )
+    assert rules.classify(text).kind == rules.OTHER_PERSON_INFO

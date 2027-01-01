@@ -17,6 +17,14 @@ from app.audit.steps import add_doubt, record_step, resolve_doubts
 from app.cases.actions import resend_action, send_action
 from app.cases.allocation import allocate, bank_order
 from app.cases.closing import maybe_close
+from app.cases.corrections import (
+    Applied,
+    corrected_verdict,
+    find_similar,
+    load_corrections,
+    record_applied,
+)
+from app.cases.release import advance_release
 from app.city.client import CityClients
 from app.city.lookups import get_account_view
 from app.contract import HELD_STATES, ActionState
@@ -71,7 +79,9 @@ async def advance_case(clients: CityClients, session: AsyncSession, case_uid: uu
 
     book = await run_rulebook(session, run)
 
-    if case.kind == "THEFT" and theft is not None and case.state == "REVIEW":
+    if case.kind == "RELEASE":
+        await advance_release(clients, session, run, case, engine, now, book)
+    elif case.kind == "THEFT" and theft is not None and case.state == "REVIEW":
         # A closed case acts again only to confirm freezes whose rule was withdrawn.
         await _maintain_temporary(clients, session, run, case, theft, engine, now, book)
     elif case.kind == "THEFT" and theft is not None:
@@ -86,7 +96,7 @@ async def advance_case(clients: CityClients, session: AsyncSession, case_uid: uu
         )
         if _needs_trace(engine, now):
             await _trace(clients, session, run, case, theft, engine, now)
-        await _retry_actions(clients, session, run, case, engine)
+        await _retry_actions(clients, session, run, case, engine, now)
         await _plan_freezes(clients, session, run, case, theft, engine, now, book)
         await _maintain_temporary(clients, session, run, case, theft, engine, now, book)
         await _ensure_watches(clients, session, run, case, engine)
@@ -144,6 +154,8 @@ async def _trace(
     parent_verdict: dict[str, str] = {}  # transfer ref -> verdict of the account that sent it
     views: dict[str, AccountView] = {}
     theft_established = (theft.theft_score or 0) >= 4
+    known_corrections = await load_corrections(session)
+    applied: list[Applied] = []
 
     async def fetch(account_id: str) -> AccountView | None:
         view = await get_account_view(
@@ -163,9 +175,14 @@ async def _trace(
         )
         scored = mule_score(view, node, context)
         node.score, node.signals = scored.score, scored.signals
+        verdict = scored.verdict
+        similar = find_similar(known_corrections, view.bank, view.type, set(scored.signals))
+        if similar is not None:
+            verdict = corrected_verdict(scored.verdict, similar)
+            applied.append(Applied(similar, view.account_id, scored.verdict, verdict, scored.score))
         for outflow in node.outflows:
-            parent_verdict[outflow.ref] = scored.verdict
-        return scored.verdict
+            parent_verdict[outflow.ref] = verdict
+        return verdict
 
     result = await trace(seeds, fetch, judge)
     nodes: dict[str, dict] = {}
@@ -195,6 +212,7 @@ async def _trace(
             "signals": sorted(node.signals),
             "entry_refs": node.entry_refs,
             "free_balance": view.free_balance if view else None,
+            "type": view.type if view else None,
             "moving": moving,
             "cash_max": node.cash_max,
         }
@@ -211,6 +229,11 @@ async def _trace(
             )
         await _save_taint(session, theft, node)
 
+    await record_applied(session, case, engine, applied, now)
+    # Every bank holding stolen money is involved: its officers see what concerns their accounts.
+    holding = {info["bank"] for info in nodes.values() if info["s_max"] > 0}
+    if not holding <= set(case.banks_involved or []):
+        case.banks_involved = sorted(holding | set(case.banks_involved or []))
     engine["nodes"] = nodes
     engine["edges"] = edges
     engine["cash"] = [result.cash_min, result.cash_max]
@@ -330,18 +353,7 @@ async def _plan_freezes(
             f"verdict {info['verdict']} (score {info['score']}; signals "
             f'{", ".join(info["signals"]) or "none"}). Rule: "{plan.rule.quote}"'
         )
-        await record_step(
-            session,
-            run_uid=run.run_uid,
-            case_uid=case.case_uid,
-            type="DECISION",
-            summary=f"Freeze {wanted:,} Tk at {account_id} ({info['bank']})",
-            city_time=now,
-            reason=reason,
-            basis=plan.basis,
-            evidence=plan.evidence,
-            alternatives=["Wait and watch: the money could leave before a freeze lands"],
-        )
+        decided = False
         for part in plan.amounts:
             entry = await reserve(
                 session,
@@ -353,7 +365,21 @@ async def _plan_freezes(
                 free_balance=info.get("free_balance"),
             )
             if entry is None:
-                break
+                break  # the caps leave nothing: this money is already held elsewhere
+            if not decided:
+                decided = True
+                await record_step(
+                    session,
+                    run_uid=run.run_uid,
+                    case_uid=case.case_uid,
+                    type="DECISION",
+                    summary=f"Freeze {wanted:,} Tk at {account_id} ({info['bank']})",
+                    city_time=now,
+                    reason=reason,
+                    basis=plan.basis,
+                    evidence=plan.evidence,
+                    alternatives=["Wait and watch: the money could leave before a freeze lands"],
+                )
             entry.basis = plan.basis
             entry.kind = plan.rule.result_kind
             body = {
@@ -561,14 +587,36 @@ async def _ensure_watches(
         )
 
 
+LIST_SPACING_MINUTES = {ActionState.UNCERTAIN: 1, ActionState.ADOPTED: 2}
+MAX_ADOPTED_POLLS = 15
+
+
 async def _retry_actions(
-    clients: CityClients, session: AsyncSession, run: Run, case: Case, engine: dict
+    clients: CityClients,
+    session: AsyncSession,
+    run: Run,
+    case: Case,
+    engine: dict,
+    now: datetime,
 ) -> None:
-    actions = await session.scalars(
-        select(Action).where(
-            Action.case_uid == case.case_uid,
-            Action.state.in_([ActionState.RETRY_WAIT, ActionState.UNCERTAIN]),
+    actions = list(
+        await session.scalars(
+            select(Action).where(
+                Action.case_uid == case.case_uid,
+                Action.state.in_(
+                    [ActionState.RETRY_WAIT, ActionState.UNCERTAIN, ActionState.ADOPTED]
+                ),
+            )
         )
+    )
+    listing_in_flight = await session.scalar(
+        select(Action.action_uid)
+        .where(
+            Action.case_uid == case.case_uid,
+            Action.type == "LIST_REQUESTS",
+            Action.state.in_([ActionState.SENDING, ActionState.SENT]),
+        )
+        .limit(1)
     )
     listed = engine.setdefault("listed_for", [])
     for action in actions:
@@ -577,17 +625,29 @@ async def _retry_actions(
         )
         if action.state == ActionState.RETRY_WAIT and action.attempts < 6:
             await resend_action(clients, session, run, case, action, ledger)
-        elif action.state == ActionState.UNCERTAIN and action.type == "REQUEST_FREEZE":
-            key = str(action.action_uid)
-            if listed.count(key) < 2:
-                listed.append(key)
-                await send_action(
-                    clients,
-                    session,
-                    run,
-                    case,
-                    "LIST_REQUESTS",
-                    {},
-                    summary="LIST_REQUESTS to find a timed-out freeze request",
-                    reason="After a 504 the request may or may not have reached the bank (R5)",
-                )
+            continue
+        if action.type != "REQUEST_FREEZE" or listing_in_flight is not None:
+            continue
+        # After a 504, never resend: ask the bank what it received (plan R4). Two checks at
+        # least a city minute apart before calling it lost; while the bank holds the request
+        # as PENDING, ask again every two minutes, since no event will come for it.
+        key = str(action.action_uid)
+        last = engine.get("last_list_at")
+        spacing = timedelta(minutes=LIST_SPACING_MINUTES[action.state])
+        limit = 2 if action.state == ActionState.UNCERTAIN else MAX_ADOPTED_POLLS
+        if listed.count(key) < limit and (
+            last is None or now - datetime.fromisoformat(last) >= spacing
+        ):
+            listed.append(key)
+            engine["last_list_at"] = now.isoformat()
+            listing_in_flight = True
+            await send_action(
+                clients,
+                session,
+                run,
+                case,
+                "LIST_REQUESTS",
+                {},
+                summary="LIST_REQUESTS to find a timed-out freeze request",
+                reason="After a 504 the request may or may not have reached the bank (R5)",
+            )

@@ -35,6 +35,9 @@ class AccountView:
     owner: str | None = None
     phone: str | None = None
     sim_changed: str | None = None
+    freezes: list[dict] = field(
+        default_factory=list
+    )  # freezes on the account, as the city lists them
 
     @property
     def free_balance(self) -> int | None:

@@ -13,7 +13,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.contract import ACCOUNT_PREFIX_TO_BANK
 from app.guard.redact import redact_text
-from app.models import Case, Doubt, LedgerEntry, LlmCall, Message, Run, Step, Theft
+from app.models import (
+    Case,
+    Correction,
+    Doubt,
+    LedgerEntry,
+    LlmCall,
+    Message,
+    Run,
+    Step,
+    Taint,
+    Theft,
+)
 from app.portal.auth import Principal
 from app.runs.clock import city_now
 
@@ -66,7 +77,47 @@ def urgency(
     return {"level": "LOW", "why": ""}
 
 
-async def case_summary(session: AsyncSession, case: Case) -> dict:
+async def linked_cases(session: AsyncSession, case: Case, bank: str | None = None) -> list[dict]:
+    """Other cases of the same run whose stolen money reached an account this case's did
+    (optional task: two victims paying into one mule). With `bank`, only that bank's accounts."""
+    mine = (
+        select(Taint.account_id)
+        .join(Theft, Theft.theft_uid == Taint.theft_uid)
+        .where(Theft.case_uid == case.case_uid, Taint.s_max > 0)
+    )
+    query = (
+        select(Case, Taint.account_id)
+        .join(Theft, Theft.case_uid == Case.case_uid)
+        .join(Taint, Taint.theft_uid == Theft.theft_uid)
+        .where(
+            Case.run_uid == case.run_uid,
+            Case.case_uid != case.case_uid,
+            Taint.s_max > 0,
+            Taint.account_id.in_(mine),
+        )
+        .order_by(Case.created_at)
+    )
+    if bank is not None:
+        query = query.where(Taint.bank == bank, Case.banks_involved.contains([bank]))
+    linked: dict[str, dict] = {}
+    for other, account_id in await session.execute(query):
+        row = linked.setdefault(
+            str(other.case_uid),
+            {
+                "case_uid": str(other.case_uid),
+                "city_case_id": other.city_case_id,
+                "state": other.state,
+                "outcome": other.outcome,
+                "shared_accounts": [],
+            },
+        )
+        if account_id not in row["shared_accounts"]:
+            row["shared_accounts"].append(account_id)
+    return list(linked.values())
+
+
+async def case_summary(session: AsyncSession, case: Case, bank: str | None = None) -> dict:
+    """`bank` limits the linked-case count to that bank's accounts (officers of other banks)."""
     theft = await session.scalar(select(Theft).where(Theft.case_uid == case.case_uid))
     run = await session.get(Run, case.run_uid)
     ledger = (
@@ -97,6 +148,7 @@ async def case_summary(session: AsyncSession, case: Case) -> dict:
         "stolen": theft.stolen if theft else 0,
         "frozen_permanent": sum(e.amount for e in ledger if e.state == "ACTIVE_PERM"),
         "urgency": urgency(case, ledger, doubts, city_now(run) if run else None),
+        "linked_count": len(await linked_cases(session, case, bank)) if theft else 0,
     }
 
 
@@ -193,7 +245,25 @@ async def case_detail(session: AsyncSession, case: Case, principal: Principal) -
     frozen_perm = sum(e.amount for e in ledger if e.state == "ACTIVE_PERM")
     frozen_temp = sum(e.amount for e in ledger if e.state in ("ACTIVE_TEMP", "CONFIRMING"))
     cash = engine.get("cash", [0, 0])
-    detail = await case_summary(session, case)
+    linked = await linked_cases(session, case, None if full else bank) if theft else []
+    corrections = [
+        {
+            "account_id": c.signals.get("account_id") if c.signals else None,
+            "says": c.says,
+            "bank": c.bank,
+            "reason": c.reason,
+            "code_verdict": c.signals.get("verdict") if c.signals else None,
+            "applied_later": c.applied,
+            "created_at": _iso(c.created_at),
+        }
+        for c in await session.scalars(
+            select(Correction)
+            .where(Correction.case_uid == case.case_uid)
+            .order_by(Correction.created_at)
+        )
+        if full or c.bank == bank
+    ]
+    detail = await case_summary(session, case, None if full else bank)
     detail.update(
         {
             "urgency": urgency(case, ledger, doubts, now),
@@ -228,6 +298,8 @@ async def case_detail(session: AsyncSession, case: Case, principal: Principal) -
             "steps": step_rows,
             "freezes": freezes,
             "money_map": {"nodes": nodes, "edges": edges},
+            "linked_cases": linked,
+            "corrections": corrections,
             "llm_cost_usd": float(cost or 0),
             "visibility": "FULL" if full else "OWN_ACCOUNTS",
         }

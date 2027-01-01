@@ -42,6 +42,22 @@ CALLER = {
         "তা নিশ্চিত করতে পারিনি, তাই কোনো ব্যাংককে ফ্রিজ করতে বলা হয়নি। ভুল মনে হলে আপনার "
         "ব্যাংকের অভিযোগ ডেস্কে যোগাযোগ করুন।",
     },
+    Outcome.RELEASED: {
+        "en": "We checked your request against the bank records. They support it, so the freeze "
+        "on {frozen} Tk has been lifted.",
+        "banglish": "Apnar onurodh bank record er sathe milie dekhechi. Record apnar kotha support "
+        "kore, tai {frozen} Tk er freeze tule neya hoyeche.",
+        "bn": "আপনার অনুরোধ ব্যাংকের রেকর্ডের সঙ্গে মিলিয়ে দেখেছি। রেকর্ড আপনার কথা সমর্থন করে, "
+        "তাই {frozen} টাকার ফ্রিজ তুলে নেওয়া হয়েছে।",
+    },
+    Outcome.RELEASE_REFUSED: {
+        "en": "We checked your request against the bank records and cannot lift the freeze now. "
+        "If you have papers that show where the money came from, please take them to your bank.",
+        "banglish": "Apnar onurodh bank record er sathe milie dekhechi, ekhon freeze tola "
+        "jacche na. Taka kotha theke esheche tar kagoj thakle apnar bank e niye jan.",
+        "bn": "আপনার অনুরোধ ব্যাংকের রেকর্ডের সঙ্গে মিলিয়ে দেখেছি, এখন ফ্রিজ তোলা যাচ্ছে না। টাকা "
+        "কোথা থেকে এসেছে তার কাগজ থাকলে আপনার ব্যাংকে নিয়ে যান।",
+    },
     Outcome.DUPLICATE: {
         "en": "Thank you. This payment is already being handled in an earlier report.",
         "banglish": "Dhonnobad. Ei payment ti age-i ekta report e dekha hocche.",
@@ -97,6 +113,18 @@ REPLIES = {
         "dekhchi. Check shesh na hoya porjonto freeze thakbe.",
         "bn": "ফ্রিজ করা টাকা নিয়ে আপনার অনুরোধ পেয়েছি, ব্যাংকের রেকর্ডের সঙ্গে মিলিয়ে দেখছি। "
         "যাচাই শেষ না হওয়া পর্যন্ত ফ্রিজ থাকবে।",
+    },
+    "NO_FREEZE": {
+        "en": "We found no active freeze on your own accounts. If money is held for another "
+        "reason, please contact your bank.",
+        "banglish": "Apnar nijer account e kono chalu freeze paini. Onno karone taka atke thakle "
+        "apnar bank e jogajog korun.",
+        "bn": "আপনার নিজের অ্যাকাউন্টে কোনো চালু ফ্রিজ পাইনি। অন্য কারণে টাকা আটকে থাকলে আপনার ব্যাংকে যোগাযোগ করুন।",
+    },
+    "BALANCE": {
+        "en": "The balance of your account {account} is {balance} Tk.",
+        "banglish": "Apnar account {account} e balance {balance} Tk.",
+        "bn": "আপনার অ্যাকাউন্ট {account}-এ ব্যালেন্স {balance} টাকা।",
     },
     "SPAM": {
         "en": "Thank you for writing. If you need help with a payment, please tell us what "

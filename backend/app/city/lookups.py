@@ -131,4 +131,5 @@ async def get_account_view(
         owner=account.get("owner"),
         phone=account.get("phone"),
         sim_changed=account.get("sim_changed"),
+        freezes=list(freezes),
     )

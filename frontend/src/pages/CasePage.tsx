@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { api, LIVE_MS } from "../api/client";
 import type { CaseDetail, Step } from "../api/types";
+import Corrections from "../components/Corrections";
 import MoneyMap from "../components/MoneyMap";
 import { Card, clock, ErrorNote, Pill, taka, UrgencyBadge } from "../components/ui";
 
@@ -14,6 +15,7 @@ const STEP_STYLE: Record<string, string> = {
   CLOSE: "border-l-slate-900",
   MESSAGE: "border-l-slate-400",
   LLM: "border-l-fuchsia-500",
+  CORRECTION: "border-l-amber-500",
 };
 
 function StepRow({ step }: { step: Step }) {
@@ -101,6 +103,22 @@ export default function CasePage() {
         <MoneyMap nodes={c.money_map.nodes} edges={c.money_map.edges} freezes={c.freezes} />
       </Card>
 
+      {c.linked_cases.length > 0 && (
+        <Card title="Linked cases">
+          <ul className="space-y-1 text-sm">
+            {c.linked_cases.map((link) => (
+              <li key={link.case_uid}>
+                <Link className="font-medium underline" to={`/cases/${link.case_uid}`}>
+                  Case {link.city_case_id}
+                </Link>{" "}
+                <Pill value={link.outcome ?? link.state} /> stolen money of both cases reached{" "}
+                <span className="font-mono">{link.shared_accounts.join(", ")}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       <Card title="Freezes">
         <table className="w-full text-sm">
           <thead className="text-left text-xs uppercase text-slate-500">
@@ -129,6 +147,12 @@ export default function CasePage() {
               </li>
             ))}
           </ul>
+        </Card>
+      )}
+
+      {c.kind === "THEFT" && (
+        <Card title="Officer corrections">
+          <Corrections detail={c} />
         </Card>
       )}
 

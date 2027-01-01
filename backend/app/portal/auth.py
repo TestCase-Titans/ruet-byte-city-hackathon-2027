@@ -45,6 +45,8 @@ def _token_hash(token: str) -> str:
 
 
 async def db_session():
+    """Use with `scope="function"`: the transaction commits before the response is sent, so a
+    request right after sign-in already sees the new session."""
     async with get_session_factory()() as session, session.begin():
         yield session
 
@@ -110,7 +112,7 @@ class Principal:
 
 
 async def current_principal(
-    request: Request, session: AsyncSession = Depends(db_session)
+    request: Request, session: AsyncSession = Depends(db_session, scope="function")
 ) -> Principal:
     token = request.cookies.get(COOKIE)
     if not token:

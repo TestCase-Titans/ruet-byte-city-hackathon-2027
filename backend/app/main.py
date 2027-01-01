@@ -14,6 +14,7 @@ from app.config import get_settings
 from app.db import dispose_engine
 from app.events.receiver import router as events_router
 from app.jobs.worker import Worker
+from app.llm.client import get_llm
 from app.log import configure_logging, get_logger
 from app.portal.api import router as portal_router
 from app.runs import lifecycle as _run_handlers  # noqa: F401  (registers handlers)
@@ -37,6 +38,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         with contextlib.suppress(asyncio.CancelledError):
             await task
         await clients.close()
+        await get_llm().close()
         await dispose_engine()
 
 

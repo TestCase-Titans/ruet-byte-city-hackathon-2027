@@ -125,6 +125,14 @@ async def maybe_close(
     )
     if case.kind == "THEFT" and not ending and not await _ready(session, case, theft, engine):
         return
+    if case.kind == "RELEASE":
+        release = engine.get("release", {})
+        if not release.get("outcome") and not ending:
+            return
+        outcome = release.get("outcome") or Outcome.RELEASE_REFUSED
+        amount = int(release.get("amount", 0))
+        await close_case(clients, session, run, case, None, engine, now, outcome, amount, amount)
+        return
     if case.kind == "THEFT":
         frozen = await frozen_permanently(session, theft.theft_uid) if theft else 0
         stolen = theft.stolen if theft else 0
@@ -207,6 +215,15 @@ async def _report(
     frozen: int,
     stolen: int,
 ) -> str:
+    release = engine.get("release")
+    if release:
+        return (
+            f"Outcome {outcome}. Request to lift freeze {release.get('freeze_id')} "
+            f"({release.get('amount', 0):,} Tk) at {release.get('account_id')}. Frozen payment "
+            f"{release.get('payment_ref')} from {release.get('sender')}; similar earlier payments "
+            f"from the same sender in {release.get('similar_months')} month(s); first-time sender: "
+            f"{release.get('contradicted')}."
+        )
     lines = [f"Outcome {outcome}. Proven stolen: {stolen:,} Tk. Frozen permanently: {frozen:,} Tk."]
     if theft is not None:
         lines.append(

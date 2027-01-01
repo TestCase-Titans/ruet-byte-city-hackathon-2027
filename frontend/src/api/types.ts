@@ -30,6 +30,7 @@ export interface CaseSummary {
   stolen: number;
   frozen_permanent: number;
   urgency: Urgency;
+  linked_count: number;
 }
 
 export interface Step {
@@ -72,6 +73,24 @@ export interface MoneyEdge {
   stolen_max: number;
 }
 
+export interface LinkedCase {
+  case_uid: string;
+  city_case_id: string | null;
+  state: string;
+  outcome: string | null;
+  shared_accounts: string[];
+}
+
+export interface CorrectionRow {
+  account_id: string | null;
+  says: "NOT_A_MULE" | "IS_A_MULE";
+  bank: string;
+  reason: string;
+  code_verdict: string | null;
+  applied_later: boolean;
+  created_at: string | null;
+}
+
 export interface CaseDetail extends CaseSummary {
   doubts: { text: string; severity: string; resolved: boolean }[];
   money: {
@@ -92,6 +111,8 @@ export interface CaseDetail extends CaseSummary {
   steps: Step[];
   freezes: FreezeRow[];
   money_map: { nodes: MoneyNode[]; edges: MoneyEdge[] };
+  linked_cases: LinkedCase[];
+  corrections: CorrectionRow[];
   llm_cost_usd: number;
   visibility: "FULL" | "OWN_ACCOUNTS";
 }
