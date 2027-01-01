@@ -370,7 +370,7 @@ export function Tabs<T extends string>({
   onChange: (id: T) => void;
 }) {
   return (
-    <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+    <div className="flex flex-wrap gap-x-1 border-b border-slate-200">
       {tabs.map((tab) => {
         const active = tab.id === value;
         const countTone =
@@ -385,7 +385,7 @@ export function Tabs<T extends string>({
           <button
             key={tab.id}
             onClick={() => onChange(tab.id)}
-            className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
+            className={`-mb-px flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
               active ? "border-amber-500 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >
