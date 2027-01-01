@@ -1,0 +1,15 @@
+{
+  "id": "BC-M11",
+  "issuer": "BCB",
+  "title": "Merchant and Payroll Services Manual",
+  "issued": "2026-05-10",
+  "effective": "2026-06-01",
+  "replaces": null,
+  "body": null,
+  "attachment": {
+    "id": "BC-M11",
+    "name": "BC-M11.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/BC-M11/file"
+  }
+}

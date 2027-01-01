@@ -1,0 +1,484 @@
+Byte City Bank
+Established 1978
+Manual
+Account Opening
+Manual, 7th edition
+Reference
+BC-M12
+Issued
+17 May 2026
+In force from
+1 June 2026
+Byte City Bank
+BC-M12 Account Opening Manual, 7th edition
+Page 2 of 10
+In force from 1 June 2026
+Contents
+1. Document control
+3
+2. Purpose
+3
+3. Scope
+3
+4. Definitions
+3
+5. Roles
+3
+6. Account types
+4
+7. Papers
+4
+8. Procedure
+6
+9. When a paper is missing
+7
+10. Nominees
+7
+11. Joint, Junior, Non-resident and Business accounts
+7
+12. Changing details
+8
+13. Refusal and appeal
+8
+14. Periodic review
+8
+15. Exceptions
+8
+16. Papers kept
+9
+17. Forms
+9
+18. Sign-off
+10
+Byte City Bank
+BC-M12 Account Opening Manual, 7th edition
+Page 3 of 10
+In force from 1 June 2026
+1. Document control
+Item
+Entry
+Document
+BC-M12
+Edition
+7th
+Owner
+Account Services Department
+Issued
+17 May 2026
+Takes effect
+1 June 2026
+Edition before
+6th edition, in effect since 1 March 2023, now withdrawn
+Refers to
+BC-M04, Fraud Desk Manual, 4th edition; CN-02, Identity and customer privacy
+2. Purpose
+2.1
+This manual tells branch staff how to open an account, what papers to ask for, and how to
+keep the customer's details correct afterwards.
+3. Scope
+3.1
+It applies at every branch, and to applications started in the Byte City app. It covers all the
+account types in section 6.
+3.2
+Nothing in this manual changes a rule in BC-M04.
+3.3
+CN-02 says who may ask about an account and how they are checked. Follow it whenever
+someone asks about an account that is already open.
+4. Definitions
+4.1
+Account officer: the officer who receives the application and checks the papers.
+4.2
+Second officer: the officer who reviews the finished file.
+4.3
+Application hold: an application that is waiting for a paper. No account exists yet. An
+application hold is not a fraud freeze.
+4.4
+Average monthly balance: the average balance over a month, not the lowest one.
+5. Roles
+Who
+Does what
+Account officer
+Receives Form AO-1 and checks the papers
+Second officer
+Reviews the file
+Branch manager
+Decides exceptions and refusals
+Account Services Department, head office
+Owns this manual and answers branches' questions
+Byte City Bank
+BC-M12 Account Opening Manual, 7th edition
+Page 4 of 10
+In force from 1 June 2026
+5.1
+The account officer and the second officer may not be the same person.
+5.2
+Neither officer may refuse an application. They pass it to the branch manager.
+6. Account types
+Type
+For
+Opening deposit
+Average monthly balance
+Personal
+Any adult
+1,000 Tk
+1,000 Tk
+Salary
+Employees paid through the bank
+None
+No minimum
+Student
+Students aged 18 years to 28 years at
+opening
+200 Tk
+No minimum
+Business
+Sole owners, partnerships and
+companies
+10,000 Tk
+10,000 Tk
+Junior
+A child under 18 years
+500 Tk
+No minimum
+Joint
+Two or three adults
+2,000 Tk
+2,000 Tk
+Non-
+resident
+Citizens living abroad
+15,000 Tk
+5,000 Tk
+6.1
+On the bank's record there are four types: Personal, Salary, Student and Business. Junior,
+Joint and Non-resident accounts are recorded as kinds of Personal account.
+6.2
+The type is chosen at opening. It changes only when the customer asks in writing.
+6.3
+A balance below the average leads to a charge of 50 Tk for that month and nothing more.
+The customer can still pay and be paid.
+6.4
+Closing costs 300 Tk within the first 12 months and is free after that. The other charges are
+in the Schedule of Charges.
+7. Papers
+7.1
+Personal and Joint. Each customer brings:
+the NID, original and one copy
+two recent photographs
+proof of address from the last 3 months, which is a utility bill or a rent agreement
+a mobile number they can answer during the visit
+a copy of the nominee's NID and one photograph of the nominee (clause 10.3 if the
+nominee is under 18 years)
+7.2
+Salary. Take the papers in clause 7.1 and a letter from the employer or an appointment
+letter. An employer with a payroll agreement may send one signed list in place of the letter.
+7.3
+Student. Take the papers in clause 7.1 and a current student card or an admission letter. A
+parent's utility bill is accepted as proof of address.
+7.4
+Junior. Take:
+the child's birth certificate and two photographs of the child
+Byte City Bank
+BC-M12 Account Opening Manual, 7th edition
+Page 5 of 10
+In force from 1 June 2026
+the NID of the parent or guardian
+the parent's or guardian's proof of address from the last 3 months, and their mobile
+number
+the nominee's papers, as in clause 7.1
+A legal guardian also brings the court paper that names them.
+7.5
+Non-resident. Take:
+the passport, and the NID or birth certificate
+proof of residence abroad
+two recent photographs
+a mobile number, which may be a foreign one
+the nominee's papers, as in clause 7.1
+The copies must be attested by a Byte City mission abroad.
+7.6
+Business with a sole owner. Take:
+the owner's NID and photographs
+the trade licence
+the TIN certificate
+proof of the shop or office address
+a mobile number
+the nominee's papers, as in clause 7.1
+7.7
+Partnership. Take:
+the partnership deed, signed by every partner
+the trade licence
+the TIN certificate
+proof of the shop or office address
+the NID of every partner
+a letter from all the partners naming those who may sign
+7.8
+Company. Take:
+the trade licence
+the certificate of incorporation
+the articles of the company
+the TIN certificate
+a board resolution naming the signatories
+the NID of every director and every signatory
+7.9
+No NID. A passport is accepted in its place. A customer with neither may bring a birth
+certificate and a photo paper from an employer or school, but the branch manager must
+agree, and the NID must follow within 6 months.
+Byte City Bank
+BC-M12 Account Opening Manual, 7th edition
+Page 6 of 10
+In force from 1 June 2026
+8. Procedure
+8.1
+Work through the steps in this order.
+1. The customer fills in Form AO-1 at the branch, or the same form in the app.
+2. The account officer compares the customer's face, the NID and the photographs.
+3. The officer checks that the NID number matches the national record. For any other
+paper, see clause 8.2.
+4. A one-time code is sent to the mobile number. The customer reads it back.
+5. The officer checks the address paper.
+6. The second officer reviews the whole file.
+7. The account number is given and the first deposit is taken.
+8.2
+Steps 2 and 3 change when the customer brings a paper other than the NID.
+Paper
+Step 2
+Step 3
+Passport
+Compare the face with the
+passport photograph
+Check that the passport has not expired. There
+is no national record to match, so the second
+officer also sees the original
+Birth certificate,
+Junior
+Compare the parent's or
+guardian's face with their
+own NID
+Check the registration number with the register
+of births, and the adult's NID with the national
+record
+Birth certificate and
+photo paper, adult
+Compare the face with the
+photo paper
+Check the registration number with the register
+of births
+8.3
+Do not take the deposit early. Until step 7 the customer has no account number, and nothing
+can be paid in.
+8.4
+One mobile number may serve a whole family. Open a separate account, with its own
+customer number, for each of them.
+8.5
+Only Personal, Salary and Student accounts can be started in the app. The customer sends a
+photograph of the NID and joins a short video call. Joint, Junior, Non-resident and Business
+accounts need a branch visit.
+8.6
+Give the customer the time that applies:
+Application
+Time
+Individual, at a branch
+2 working days
+Started in the app
+1 working day after the video call
+Business
+5 working days
+Non-resident
+10 working days
+Working days are Sunday to Thursday.
+Byte City Bank
+BC-M12 Account Opening Manual, 7th edition
+Page 7 of 10
+In force from 1 June 2026
+9. When a paper is missing
+9.1
+Put the application on an application hold and tell the customer what is missing.
+9.2
+The customer has 30 days to bring the paper. When it arrives, continue from the step where
+the file stopped.
+9.3
+If the paper has not come after 30 days, pass the file to the branch manager, who refuses the
+application under clause 13.1. The papers are returned. The customer may appeal, and may
+apply again at any time.
+10. Nominees
+10.1
+A nominee receives the money after the owner's death. While the owner is alive, the
+nominee may not see or use the account. Explain this at the counter.
+10.2
+There must be at least one nominee and at most three. The shares must add up to 100%.
+10.3
+If a nominee is under 18 years, Form AO-2 must name an adult who will receive the money
+for them. Take copies of the nominee's birth certificate and the adult's NID, and one
+photograph of the nominee.
+10.4
+Nominees can be changed at any branch with Form AO-4. It takes 2 working days.
+10.5
+The Business account of a sole owner needs a nominee. Partnerships and companies have
+none.
+11. Joint, Junior, Non-resident and Business accounts
+11.1
+Joint. The holders choose at opening: either holder may sign, or all must sign. Changing it
+later needs every holder's signature.
+11.2
+Every holder is named on the bank's record. A person who is not named is not a holder,
+even if married to one.
+11.3
+A holder is removed only with the written agreement of every holder.
+11.4
+Junior. One parent or legal guardian opens and runs the account.
+11.5
+When a Junior customer turns 18. The branch writes 60 days before the birthday. Within 90
+days after it, the customer visits a branch with the NID or passport and two photographs,
+and signs a new Form AO-1.
+It turns into an ordinary Personal account with the same number. A customer who asks
+for a Student account on the form brings the student paper in clause 7.3.
+No new opening deposit is taken.
+The parent or guardian runs the account until that visit. Afterwards they have no right
+to act on it.
+If 90 days pass without a visit, no new product is given until the customer comes. The
+account goes on as before.
+11.6
+Non-resident. This account is for citizens only. It is not offered to foreign citizens.
+11.7
+Business. For a company, only people named in the board resolution may sign. For a
+partnership, only the partners named in the partners' letter may sign.
+Byte City Bank
+BC-M12 Account Opening Manual, 7th edition
+Page 8 of 10
+In force from 1 June 2026
+12. Changing details
+Change
+What is needed
+Time
+Address
+Form AO-3 and a new proof of address
+2 working
+days
+Mobile
+number
+A visit to a branch with the NID
+1 working
+day
+Name
+NID with the new name, and a marriage certificate or court paper if
+there is one
+5 working
+days
+Signature
+A visit, signing before two officers
+Same day
+12.1
+Never change a mobile number by phone call or message, whoever is asking.
+12.2
+The new proof of address must show the new address. A bill from the old one is no use.
+13. Refusal and appeal
+13.1
+The branch manager may refuse an application when:
+a required paper is still missing after 30 days
+the face or name does not match the NID, or the paper used in its place
+a paper is altered or cannot be read
+the person will not say what the account is for
+the person is opening it for someone else without a written authority
+13.2
+An unreadable copy is often only a bad copy. Ask for a better one first.
+13.3
+The branch gives the reason in writing within 3 working days.
+13.4
+The customer may ask the Account Services Department to look again within 30 days. The
+Department answers within 10 working days.
+14. Periodic review
+14.1
+Details are reviewed every 5 years for individuals and every 2 years for businesses.
+14.2
+If the review is overdue, reminders go out at 30 days and 60 days. After 90 days no new
+product is given until the papers are updated. The account itself is not affected.
+15. Exceptions
+15.1
+Cannot sign. Take a thumbprint before two officers.
+15.2
+Blind customers. An officer reads the whole form aloud before a witness. The customer
+chooses the witness.
+15.3
+Cannot visit. An officer may visit a sick or very old customer at home. The branch manager
+must agree before the visit.
+15.4
+Write every exception and its reason in the bank's part of Form AO-1.
+Byte City Bank
+BC-M12 Account Opening Manual, 7th edition
+Page 9 of 10
+In force from 1 June 2026
+16. Papers kept
+16.1
+Account opening papers are kept for 6 years after the account is closed.
+17. Forms
+17.1
+Forms AO-1 and AO-2 are printed below. Form AO-3 (change of details) and Form AO-4
+(change of nominee) are available at every branch.
+Form AO-1: Application to open an account
+Part A. Account
+Type: 
+ Personal 
+ Salary 
+ Student 
+ Business 
+ Junior 
+ Joint 
+ Non-resident
+What the account is for:
+Part B. Customer (for a Joint account, one Part B for each holder)
+Full name, as on the NID:
+Date of birth:
+NID number, or other paper used:
+Father's name:
+Mother's name:
+Occupation:
+Source of income:
+Mobile number:
+Present address:
+Part C. Fill in only if it applies
+Junior, name of parent or guardian:
+Joint: 
+ Either holder may sign 
+ All must sign
+Business name:
+Trade licence number:
+TIN:
+Names of signatories:
+Non-resident, address abroad:
+Part D. Signature
+The details above are correct. I will tell the bank if they change.
+Signature or thumbprint:
+Date:
+Part E. For the bank
+ Face compared with the NID, or as clause 8.2 says
+ NID number matches the national record, or the other paper is checked under clause 8.2
+ One-time code read back
+ Address paper checked
+ Form AO-2 attached, if a nominee is needed
+Exception and reason:
+Account officer, name and signature:
+Second officer, name and signature:
+Branch manager, for an exception only:
+Byte City Bank
+BC-M12 Account Opening Manual, 7th edition
+Page 10 of 10
+In force from 1 June 2026
+Form AO-2: Nominee
+Nominee 1
+Nominee 2
+Nominee 3
+Full name
+NID number, or birth
+certificate number if
+under 18
+Relation to customer
+Share (%)
+If under 18, adult who
+receives the money
+Customer's signature:
+Date:
+18. Sign-off
+Owner of this manual: Account Services Department, Byte City Bank
+Date: 17 May 2026
+Head of Account Services:
+Prepared by:

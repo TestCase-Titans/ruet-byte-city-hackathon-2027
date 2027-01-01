@@ -1,0 +1,15 @@
+{
+  "id": "BC-M15",
+  "issuer": "BCB",
+  "title": "Loan Guide",
+  "issued": "2026-07-12",
+  "effective": "2026-08-01",
+  "replaces": null,
+  "body": null,
+  "attachment": {
+    "id": "BC-M15",
+    "name": "BC-M15.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/BC-M15/file"
+  }
+}

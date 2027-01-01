@@ -1,0 +1,224 @@
+Byte City Bank
+Established 1978
+Manual
+Dormant, Deceased
+and Court-Held Accounts
+Reference
+BC-M07
+Issued
+22 March 2026
+In force from
+12 April 2026
+Byte City Bank
+BC-M07 Dormant, Deceased and Court-Held Accounts
+Page 2 of 5
+In force from 12 April 2026
+Contents
+1. Document control
+2
+2. Three kinds of block
+2
+3. Dormant accounts
+3
+4. When a customer has died
+3
+5. Court holds
+4
+6. If two of these apply
+5
+7. Sign-off
+5
+1. Document control
+Item
+Entry
+Document
+BC-M07
+Owner
+Account Services Department, with the Legal Department for section 5
+In force from
+12 April 2026
+Refers to
+BC-M04, Fraud Desk Manual, 4th edition; CN-02, Identity and customer privacy
+2. Three kinds of block
+Kind
+Why it is there
+Who places it
+How it ends
+Dormant-
+account block
+The customer has made
+no payment for 18
+months
+Account Services
+Department
+The customer visits a branch, or
+writes from abroad
+Deceased-
+account block
+The branch has seen the
+death certificate
+The branch
+The money is paid out, or the
+remaining holders sign a new
+instruction
+Court hold
+A court has ordered it in
+writing
+Legal Department
+only
+A later order of the same court,
+or the date in the order arrives
+2.1
+A dormant-account block is not a fraud freeze. Neither is a deceased-account block, and
+neither is a court hold.
+2.2
+Fraud freezes are a matter for the fraud desk under BC-M04, and this manual leaves its rules
+as they are.
+2.3
+Write the kind of block on the record in full. "Stopped" or "see manager" is not enough,
+because the next officer must know which section to follow.
+2.4
+Questions about any of these accounts are answered only as CN-02 allows.
+Byte City Bank
+BC-M07 Dormant, Deceased and Court-Held Accounts
+Page 3 of 5
+In force from 12 April 2026
+3. Dormant accounts
+3.1
+An account is dormant after 18 months without a payment made by the customer. Money
+paid in by others, and the bank's own charges, are not payments made by the customer.
+3.2
+The bank writes to the customer 60 days before the 18 months end. The letter says that one
+payment of any size keeps the account in use.
+3.3
+While the account is dormant, money can come in, but nothing can go out. No yearly charge
+is taken.
+3.4
+Any branch may reopen it, not only the branch where it was opened. Reopening is free and
+takes 1 working day.
+1. The customer comes in person with the NID.
+2. The account officer compares the face and the NID with the record.
+3. The officer asks for the present address. Form AO-3 is filled in to bring the address up to
+date.
+4. The officer writes the visit on the record and tells the customer when the account can be
+used again.
+3.5
+A customer abroad does not have to travel. They send a letter asking for the account to be
+reopened, attested by a Byte City mission.
+3.6
+For a joint account, one holder's visit is enough if either holder may sign. If all must sign, all
+of them come.
+3.7
+Tell the customer: "Your money is safe, and anything paid to you has come in as before. We
+need to see you once with your NID, and then you can use the account again."
+4. When a customer has died
+4.1
+Anyone may bring the news. Thank them, and tell them which papers the bank needs. Say
+nothing about the balance, the payments or the name of the nominee, even to a husband,
+wife or child.
+4.2
+News without a death certificate stops nothing. Ask the visitor to bring the certificate.
+4.3
+Papers
+Who receives the
+money
+Papers
+A nominee
+Death certificate, the nominee's NID and Form AO-9
+A nominee under
+18 years
+Death certificate, the nominee's birth certificate, Form AO-9, and the NID of the
+adult named on the record, who receives the money for them
+No living
+nominee
+Death certificate and a succession certificate from a court
+4.4
+Steps
+1. The branch sees the death certificate and stops payments the same day. Cards and
+unused cheques are cancelled that day too.
+Byte City Bank
+BC-M07 Dormant, Deceased and Court-Held Accounts
+Page 4 of 5
+In force from 12 April 2026
+2. The nominee fills in Form AO-9 and shows the NID. For a nominee under 18 years, the
+adult named on the record does both.
+3. A second officer compares the nominee with the record.
+4. The branch manager signs.
+5. The money is paid to an account in the nominee's name, or by pay order. For a nominee
+under 18 years, it is paid in the name of the adult on the record.
+4.5
+Payment takes 15 working days. The bank takes no charge for it, and none for the pay order.
+4.6
+Several nominees each receive the share on the record, and each fills in a form. If one of
+them died before the customer, that share goes to the others in equal parts.
+4.7
+If the customer owed money to the bank, the bank may take that sum first. It shows the sum
+to the nominee in writing.
+4.8
+The nominee receives the money. Who should finally own it is a question between the heirs,
+and a court answers it, not the branch.
+4.9
+Joint accounts. The money stays with the living holders, unless the opening papers say
+otherwise. The remaining holders sign a new instruction saying who may sign from now
+on.
+5. Court holds
+5.1
+A court order reaches the bank in writing, with the court's seal and a file number. A letter
+from a lawyer, an employer, a landlord or a relative is not an order. Nor is a photocopy, a
+photograph or a phone call.
+5.2
+A branch that receives an order sends it to the Legal Department on the same day. The
+branch does nothing to the account itself.
+5.3
+The Legal Department:
+compares the seal and the file number with the court's register
+places the hold on the working day the order arrives
+writes it on the record with the court's file number
+sends the customer a letter within 3 working days, unless the order says not to
+5.4
+The order is followed exactly as written: the account, the amount and the dates it names,
+and nothing beyond them.
+5.5
+Only the Legal Department places or lifts a court hold. The fraud desk, a branch manager
+and a connected service cannot change it. They pass any request to the Legal Department.
+5.6
+The customer may ask for the name of the court and the file number. Questions about the
+order itself go to the court.
+5.7
+The order is kept for 10 years after it ends.
+Byte City Bank
+BC-M07 Dormant, Deceased and Court-Held Accounts
+Page 5 of 5
+In force from 12 April 2026
+6. If two of these apply
+6.1
+Each block keeps its own rules, and ending one does not end the other. If a court order
+names the account of a customer who has died, the branch asks the Legal Department
+before anything is paid to a nominee.
+Form AO-9: Claim by a nominee
+Part A. The customer who has died
+Full name:
+Account number:
+Date of death:
+Part B. The nominee
+Full name:
+NID number:
+Relation to the customer:
+If the nominee is under 18, name and NID number of the adult who receives the money:
+Part C. How to pay
+ To an account in the name of the nominee, or of the adult named above. Bank and account
+number:
+ By pay order
+Signature or thumbprint:
+Date:
+Part D. For the bank
+ Death certificate seen, date:
+ Nominee compared with the record by a second officer, name and signature:
+Sum owed to the bank, if any:
+Tk
+Branch manager, name and signature:
+7. Sign-off
+Account Services Department, Byte City Bank
+Date: 22 March 2026
+Head of Account Services:
+Head of the Legal Department:

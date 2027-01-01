@@ -1,0 +1,15 @@
+{
+  "id": "BC-M08",
+  "issuer": "BCB",
+  "title": "Card Services Manual",
+  "issued": "2026-05-03",
+  "effective": "2026-06-01",
+  "replaces": null,
+  "body": null,
+  "attachment": {
+    "id": "BC-M08",
+    "name": "BC-M08.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/BC-M08/file"
+  }
+}

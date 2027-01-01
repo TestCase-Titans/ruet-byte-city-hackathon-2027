@@ -1,0 +1,15 @@
+{
+  "id": "BC-M14",
+  "issuer": "BCB",
+  "title": "Account Terms and Conditions",
+  "issued": "2026-06-14",
+  "effective": "2026-07-15",
+  "replaces": null,
+  "body": null,
+  "attachment": {
+    "id": "BC-M14",
+    "name": "BC-M14.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/BC-M14/file"
+  }
+}

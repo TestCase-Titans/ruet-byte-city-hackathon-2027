@@ -1,0 +1,15 @@
+{
+  "id": "BC-M02",
+  "issuer": "BCB",
+  "title": "Schedule of Charges 2023",
+  "issued": "2023-06-11",
+  "effective": "2023-07-01",
+  "replaces": null,
+  "body": null,
+  "attachment": {
+    "id": "BC-M02",
+    "name": "BC-M02.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/BC-M02/file"
+  }
+}

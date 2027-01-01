@@ -1,0 +1,55 @@
+Page 1 of 1
+In force from 1 March 2026
+Byte City Bank
+Established 1978
+Manual
+BC-M04
+Fraud Desk Manual, 4th edition
+Reference
+BC-M04
+Issued
+15 February 2026
+In force from
+1 March 2026
+Replaces
+BC-M03
+Byte City Bank. For fraud desk staff and connected services.
+1. Freezing an account
+1.1
+A freeze needs a trace showing that the reported money reached the account.
+1.2
+Freeze only the reported money that reached the account, never the whole balance.
+1.3
+The desk may freeze up to and including 100,000 Tk on its own authority. A larger amount
+needs an approval from the duty manager before the request is sent. Attach the approval to
+the request.
+1.4
+Do not split. One case gets one freeze request per account. A second request on the same
+account is refused, whatever the amount.
+2. Releasing a freeze
+2.1
+A release needs an account check and a trace of the payment that was frozen. The payment
+must fit the account's normal business.
+2.2
+Owning the account is not a reason to release it. Check that the owner's explanation is true.
+3. Ordinary activity
+A guide for reading an account check. Activity outside these ranges is a reason to look closer. It is
+not proof of anything.
+Account type
+Usual total received in a month
+Usual largest payment
+Student
+up to 20,000 Tk
+10,000 Tk
+Salary
+up to 70,000 Tk
+50,000 Tk
+Personal
+up to 70,000 Tk
+50,000 Tk
+Business
+no usual range; compare with its own past months
+-
+Landlords, tutors and families receiving money from abroad often use personal accounts.
+4. Citing this manual
+Give the document number BC-M04 as the basis of every request.

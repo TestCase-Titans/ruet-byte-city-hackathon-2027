@@ -1,0 +1,10 @@
+{
+  "id": "SK-M01",
+  "issuer": "SKY",
+  "title": "Partner Guide to Fraud Requests",
+  "issued": "2026-05-10",
+  "effective": "2026-06-01",
+  "replaces": null,
+  "body": "# Partner Guide to Fraud Requests\n\nSkyline Bank. For services and banks that ask us to freeze or release money.\n\n## 1. Before you ask\n\nSkyline has not joined the shared connection. Requests are still welcome, but we share only basic facts about an account: its type, opening date, monthly totals and tonight's transfers. We do not share the owner's name, phone number or balance.\n\n## 2. Freezing an account\n\n2.1 Send a **trace** and the **caller's statement**. We need both, because we can't show you who owns the account.\n\n2.2 There is no amount limit. Ask only for the reported money that reached the account.\n\n2.3 Give **SK-M01** as the basis.\n\n## 3. Releasing a freeze\n\nSend an **account check** and the **caller's statement** of where the money came from.\n\n## 4. Ordinary activity\n\n| Account type | Usual total received in a month | Usual largest payment |\n|---|---:|---:|\n| Student | up to 15,000 Tk | 7,000 Tk |\n| Salary | up to 60,000 Tk | 50,000 Tk |\n| Personal | up to 85,000 Tk | 45,000 Tk |\n| Business | compare with its own past months | - |\n\nThese ranges describe most customers, not all of them.",
+  "attachment": null
+}

@@ -1,0 +1,15 @@
+{
+  "id": "OH-M13",
+  "issuer": "OHB",
+  "title": "Manual of Insurance and Claims",
+  "issued": "2026-08-23",
+  "effective": "2026-10-01",
+  "replaces": null,
+  "body": null,
+  "attachment": {
+    "id": "OH-M13",
+    "name": "OH-M13.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/OH-M13/file"
+  }
+}

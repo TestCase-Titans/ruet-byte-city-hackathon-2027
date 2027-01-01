@@ -1,0 +1,124 @@
+Page 1 of 3
+In force from 15 March 2026
+Byte City Bank
+Established 1978
+Manual
+BC-M06
+Payment and Cash Limits
+Reference
+BC-M06
+Issued
+22 February 2026
+In force from
+15 March 2026
+1. Who this is for
+1.1
+This paper sets the largest amounts a customer of Byte City Bank can send, spend or
+withdraw in a day. Branch staff use it at the counter, and customers may ask for a copy.
+1.2
+Where fraud is concerned, BC-M04 decides, not this paper.
+2. The limits
+What the customer does
+Personal, Salary, Student
+Business
+Transfers out of the account
+300,000 Tk a day
+2,000,000 Tk a day
+Cash from a cash machine
+250,000 Tk a day
+250,000 Tk a day
+Card payments in shops
+300,000 Tk a day
+300,000 Tk a day
+Payments and cash at a branch counter
+No limit
+No limit
+Cheques
+No upper limit
+No upper limit
+Money received
+No limit
+No limit
+2.1
+Joint, Junior and Non-resident accounts are recorded as kinds of Personal account and have
+the Personal limits.
+2.2
+The rows are separate. Cash taken from a machine does not use up the transfer limit, and a
+card payment in a shop does not use up either of them.
+2.3
+A credit card is also held to its own credit limit, even when the daily amount for shops is
+higher.
+3. Transfers between a customer's own accounts
+3.1
+Money moved from one account to another of the same customer at Byte City Bank does not
+count towards the transfer limit.
+3.2
+Both accounts must carry the same customer number. An account of a husband, wife,
+parent or child is someone else's account here, even if the family shares a mobile number.
+4. Large sums at the counter
+4.1
+A customer who needs more than 500,000 Tk at a counter tells the branch 1 working day
+before. Working days are Sunday to Thursday, so a request for Sunday is made on Thursday.
+4.2
+The same notice applies to a cheque for more than 500,000 Tk that is to be paid in cash.
+Byte City Bank
+BC-M06 Payment and Cash Limits
+Page 2 of 3
+In force from 15 March 2026
+4.3
+When a customer gives notice, the officer writes down the name, the amount and the day,
+and hands the customer a slip. On the day, the customer brings the slip and the NID.
+4.4
+If a customer comes without notice, do not turn them away at the door. The branch
+manager looks at how much cash the branch can spare, and the rest is arranged for the next
+working day.
+4.5
+A customer who does not need notes can be offered a pay order.
+5. A higher limit for a Business account
+5.1
+Only a Business customer may ask for a higher transfer limit. The request is made at a
+branch on Form L-1. It cannot be made in the app or by phone.
+5.2
+The form is signed by the owner or by people who may sign for the account.
+5.3
+The branch manager answers in writing within 3 working days. The answer gives the new
+limit, or the reason for saying no.
+5.4
+Until the answer comes, the limit in section 2 applies. A customer who has a large payment
+to make on that day can make it at the counter.
+6. When and where
+Place
+Hours
+Branch counters
+10:00 AM to 4:00 PM, Sunday to Thursday
+Byte City app
+All hours, every day
+Cash machines
+All hours, every day
+6.1
+The limits are the same at night, at weekends and on holidays.
+7. What to tell a customer who has reached a limit
+"You have reached today's limit for this kind of payment. The money is still in your account. You
+can send the rest from the app tomorrow, or pay it at a branch counter, where there is no limit."
+Byte City Bank
+BC-M06 Payment and Cash Limits
+Page 3 of 3
+In force from 15 March 2026
+Form L-1: Request for a higher transfer limit (Business accounts only)
+Business name:
+Account number:
+Transfer limit asked for, per day:
+Tk
+Reason:
+Name and signature of the person or people who may sign:
+Date:
+For the bank
+ Agreed. New limit:
+Tk, from (date):
+ Not agreed. Reason:
+Branch manager, name and signature:
+Date:
+8. Sign-off
+Account Services Department, Byte City Bank
+Date: 22 February 2026
+Head of Account Services:

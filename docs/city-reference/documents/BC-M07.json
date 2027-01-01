@@ -1,0 +1,15 @@
+{
+  "id": "BC-M07",
+  "issuer": "BCB",
+  "title": "Dormant, Deceased and Court-Held Accounts",
+  "issued": "2026-03-22",
+  "effective": "2026-04-12",
+  "replaces": null,
+  "body": null,
+  "attachment": {
+    "id": "BC-M07",
+    "name": "BC-M07.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/BC-M07/file"
+  }
+}

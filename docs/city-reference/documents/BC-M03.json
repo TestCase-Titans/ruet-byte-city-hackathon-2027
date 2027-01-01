@@ -1,0 +1,15 @@
+{
+  "id": "BC-M03",
+  "issuer": "BCB",
+  "title": "Fraud Desk Manual, 3rd edition",
+  "issued": "2023-12-10",
+  "effective": "2024-01-01",
+  "replaces": null,
+  "body": null,
+  "attachment": {
+    "id": "BC-M03",
+    "name": "BC-M03.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/BC-M03/file"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "OH-M09",
+  "issuer": "OHB",
+  "title": "Merchant and Payroll Services",
+  "issued": "2026-05-17",
+  "effective": "2026-07-01",
+  "replaces": null,
+  "body": null,
+  "attachment": {
+    "id": "OH-M09",
+    "name": "OH-M09.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/OH-M09/file"
+  }
+}

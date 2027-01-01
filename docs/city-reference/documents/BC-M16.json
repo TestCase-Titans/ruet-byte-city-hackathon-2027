@@ -1,0 +1,15 @@
+{
+  "id": "BC-M16",
+  "issuer": "BCB",
+  "title": "Insurance Claims Guide",
+  "issued": "2026-08-16",
+  "effective": "2026-09-01",
+  "replaces": null,
+  "body": null,
+  "attachment": {
+    "id": "BC-M16",
+    "name": "BC-M16.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/BC-M16/file"
+  }
+}

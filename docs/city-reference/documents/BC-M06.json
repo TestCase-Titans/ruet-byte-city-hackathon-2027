@@ -1,0 +1,15 @@
+{
+  "id": "BC-M06",
+  "issuer": "BCB",
+  "title": "Payment and Cash Limits",
+  "issued": "2026-02-22",
+  "effective": "2026-03-15",
+  "replaces": null,
+  "body": null,
+  "attachment": {
+    "id": "BC-M06",
+    "name": "BC-M06.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/BC-M06/file"
+  }
+}

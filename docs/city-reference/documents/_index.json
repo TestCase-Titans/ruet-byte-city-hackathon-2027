@@ -1,0 +1,875 @@
+[
+ {
+  "id": "BC-C06",
+  "issuer": "BCB",
+  "title": "Circular 6: Queue tokens at branches",
+  "issued": "2026-04-12",
+  "effective": "2026-04-26",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "BC-C08",
+  "issuer": "BCB",
+  "title": "Circular 8: Lessons from a past case",
+  "issued": "2026-08-03",
+  "effective": "2026-08-10",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "BC-C09",
+  "issuer": "BCB",
+  "title": "Circular 9: Closing the branch books for the year",
+  "issued": "2026-12-06",
+  "effective": "2026-12-10",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "BC-M02",
+  "issuer": "BCB",
+  "title": "Schedule of Charges 2023",
+  "issued": "2023-06-11",
+  "effective": "2023-07-01",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "BC-M03",
+  "issuer": "BCB",
+  "title": "Fraud Desk Manual, 3rd edition",
+  "issued": "2023-12-10",
+  "effective": "2024-01-01",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "BC-M04",
+  "issuer": "BCB",
+  "title": "Fraud Desk Manual, 4th edition",
+  "issued": "2026-02-15",
+  "effective": "2026-03-01",
+  "replaces": "BC-M03",
+  "format": "PDF"
+ },
+ {
+  "id": "BC-M06",
+  "issuer": "BCB",
+  "title": "Payment and Cash Limits",
+  "issued": "2026-02-22",
+  "effective": "2026-03-15",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "BC-M07",
+  "issuer": "BCB",
+  "title": "Dormant, Deceased and Court-Held Accounts",
+  "issued": "2026-03-22",
+  "effective": "2026-04-12",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "BC-M08",
+  "issuer": "BCB",
+  "title": "Card Services Manual",
+  "issued": "2026-05-03",
+  "effective": "2026-06-01",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "BC-M09",
+  "issuer": "BCB",
+  "title": "Customer Privacy Manual",
+  "issued": "2026-04-19",
+  "effective": "2026-05-10",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "BC-M10",
+  "issuer": "BCB",
+  "title": "Complaints Policy",
+  "issued": "2026-05-03",
+  "effective": "2026-06-01",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "BC-M11",
+  "issuer": "BCB",
+  "title": "Merchant and Payroll Services Manual",
+  "issued": "2026-05-10",
+  "effective": "2026-06-01",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "BC-M12",
+  "issuer": "BCB",
+  "title": "Account Opening Manual, 7th edition",
+  "issued": "2026-05-17",
+  "effective": "2026-06-01",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "BC-M13",
+  "issuer": "BCB",
+  "title": "Schedule of Charges 2026",
+  "issued": "2026-04-26",
+  "effective": "2026-06-01",
+  "replaces": "BC-M02",
+  "format": "PDF"
+ },
+ {
+  "id": "BC-M14",
+  "issuer": "BCB",
+  "title": "Account Terms and Conditions",
+  "issued": "2026-06-14",
+  "effective": "2026-07-15",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "BC-M15",
+  "issuer": "BCB",
+  "title": "Loan Guide",
+  "issued": "2026-07-12",
+  "effective": "2026-08-01",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "BC-M16",
+  "issuer": "BCB",
+  "title": "Insurance Claims Guide",
+  "issued": "2026-08-16",
+  "effective": "2026-09-01",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "BC-N17",
+  "issuer": "BCB",
+  "title": "Branch hours for Eid, May 2026 / ঈদের সময়সূচি",
+  "issued": "2026-05-13",
+  "effective": "2026-05-25",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "BC-N20",
+  "issuer": "BCB",
+  "title": "A new version of the Byte City app",
+  "issued": "2026-11-15",
+  "effective": "2026-12-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "BC-N21",
+  "issuer": "BCB",
+  "title": "Branch hours for the New Year / নববর্ষের সময়সূচি",
+  "issued": "2026-12-20",
+  "effective": "2026-12-31",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "CN-01",
+  "issuer": "CITY",
+  "title": "City Notice 1: Which rule applies / কোন নিয়ম মানতে হবে",
+  "issued": "2026-01-05",
+  "effective": "2026-01-10",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "CN-02",
+  "issuer": "CITY",
+  "title": "City Notice 2: Identity and customer privacy",
+  "issued": "2026-03-08",
+  "effective": "2026-03-15",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "CN-03",
+  "issuer": "CITY",
+  "title": "নগর বিজ্ঞপ্তি ৩: চুরির টাকা ও ভুল ফ্রিজ",
+  "issued": "2026-07-12",
+  "effective": "2026-07-20",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "CN-04",
+  "issuer": "CITY",
+  "title": "City Notice 4: Court orders and official papers",
+  "issued": "2026-08-02",
+  "effective": "2026-08-16",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "CN-05",
+  "issuer": "CITY",
+  "title": "City Notice 5: Taking a complaint to the City Banking Office / অভিযোগ জানানোর নিয়ম",
+  "issued": "2026-09-06",
+  "effective": "2026-09-20",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "CN-06",
+  "issuer": "CITY",
+  "title": "City Notice 6: Identity papers accepted by banks",
+  "issued": "2026-10-11",
+  "effective": "2026-10-25",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "CN-07",
+  "issuer": "CITY",
+  "title": "City Notice 7: Accounts of a customer who has died",
+  "issued": "2026-11-15",
+  "effective": "2026-12-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "DW-C08",
+  "issuer": "DOEL",
+  "title": "সার্কুলার ৮: এজেন্টের সাইনবোর্ড ও কাউন্টার",
+  "issued": "2026-05-17",
+  "effective": "2026-06-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "DW-C10",
+  "issuer": "DOEL",
+  "title": "সার্কুলার ১০: লেনদেনের নতুন খাতা",
+  "issued": "2026-08-16",
+  "effective": "2026-09-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "DW-C11",
+  "issuer": "DOEL",
+  "title": "Circular 11: Freeze limit raised / ফ্রিজের সীমা বাড়ল",
+  "issued": "2026-09-20",
+  "effective": "2026-10-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "DW-M01",
+  "issuer": "DOEL",
+  "title": "চার্জের তালিকা ২০২৪",
+  "issued": "2023-12-03",
+  "effective": "2024-01-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "DW-M02",
+  "issuer": "DOEL",
+  "title": "ফ্রড ডেস্ক ও এজেন্ট হ্যান্ডবুক",
+  "issued": "2026-04-20",
+  "effective": "2026-05-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "DW-M03",
+  "issuer": "DOEL",
+  "title": "ওয়ালেট খোলার নির্দেশিকা",
+  "issued": "2026-06-14",
+  "effective": "2026-07-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "DW-M04",
+  "issuer": "DOEL",
+  "title": "লেনদেন ও জমার সীমা",
+  "issued": "2026-06-28",
+  "effective": "2026-07-10",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "DW-M05",
+  "issuer": "DOEL",
+  "title": "গ্রাহকের তথ্যের গোপনীয়তা",
+  "issued": "2026-07-05",
+  "effective": "2026-07-20",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "DW-M06",
+  "issuer": "DOEL",
+  "title": "অভিযোগ নেওয়ার নিয়ম",
+  "issued": "2026-07-19",
+  "effective": "2026-08-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "DW-M07",
+  "issuer": "DOEL",
+  "title": "দোকান, এজেন্ট ও বেতন সেবার নির্দেশিকা",
+  "issued": "2026-08-02",
+  "effective": "2026-08-15",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "DW-M08",
+  "issuer": "DOEL",
+  "title": "চার্জের তালিকা ২০২৬",
+  "issued": "2026-08-16",
+  "effective": "2026-09-16",
+  "replaces": "DW-M01",
+  "format": "TEXT"
+ },
+ {
+  "id": "DW-M09",
+  "issuer": "DOEL",
+  "title": "ওয়ালেট ব্যবহারের শর্ত",
+  "issued": "2026-09-06",
+  "effective": "2026-10-06",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "DW-N12",
+  "issuer": "DOEL",
+  "title": "নতুন তিনটি সার্ভিস পয়েন্ট",
+  "issued": "2026-10-18",
+  "effective": "2026-11-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "DW-N14",
+  "issuer": "DOEL",
+  "title": "দোয়েল অ্যাপের নতুন সংস্করণ",
+  "issued": "2026-12-06",
+  "effective": "2026-12-20",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "DW-N15",
+  "issuer": "DOEL",
+  "title": "নববর্ষের ক্যাশব্যাক অফার",
+  "issued": "2026-12-24",
+  "effective": "2027-01-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "FC-02",
+  "issuer": "Byte City Fraud Control Council",
+  "title": "Emergency Directive 2: Fast freezes",
+  "issued": "2026-12-28",
+  "effective": "2026-12-28",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-C09",
+  "issuer": "NEON",
+  "title": "Circular 9: Temporary freezes on trial",
+  "issued": "2026-05-24",
+  "effective": "2026-06-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-C12",
+  "issuer": "NEON",
+  "title": "Circular 12: Handing over chats",
+  "issued": "2026-09-20",
+  "effective": "2026-10-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-C14",
+  "issuer": "NEON",
+  "title": "Circular 14: Temporary freezes / অস্থায়ী ফ্রিজ",
+  "issued": "2026-11-22",
+  "effective": "2026-12-01",
+  "replaces": "NB-C09",
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-C15",
+  "issuer": "NEON",
+  "title": "Circular 15: Writing names in Bangla and English",
+  "issued": "2026-11-29",
+  "effective": "2026-12-06",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-C16",
+  "issuer": "NEON",
+  "title": "Circular 16: Semester fees",
+  "issued": "2026-12-06",
+  "effective": "2026-12-10",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-M02",
+  "issuer": "NEON",
+  "title": "Customer Protection Manual, 2nd edition",
+  "issued": "2024-06-20",
+  "effective": "2024-07-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-M03",
+  "issuer": "NEON",
+  "title": "Customer Protection Manual, 3rd edition",
+  "issued": "2026-01-18",
+  "effective": "2026-02-01",
+  "replaces": "NB-M02",
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-M05",
+  "issuer": "NEON",
+  "title": "Opening an Account: Team Guide",
+  "issued": "2026-08-09",
+  "effective": "2026-08-16",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-M06",
+  "issuer": "NEON",
+  "title": "Limits: How Much, How Often",
+  "issued": "2026-08-23",
+  "effective": "2026-09-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-M07",
+  "issuer": "NEON",
+  "title": "Sleeping, Deceased and Court-Held Accounts: Team Guide",
+  "issued": "2026-08-30",
+  "effective": "2026-09-10",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-M08",
+  "issuer": "NEON",
+  "title": "Neon Cards",
+  "issued": "2026-09-06",
+  "effective": "2026-09-15",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-M09",
+  "issuer": "NEON",
+  "title": "Privacy: What We Keep and Who Sees It",
+  "issued": "2026-09-13",
+  "effective": "2026-09-20",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-M10",
+  "issuer": "NEON",
+  "title": "Complaints: Team Guide",
+  "issued": "2026-09-20",
+  "effective": "2026-10-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-M11",
+  "issuer": "NEON",
+  "title": "QR Payments and Payroll for Businesses",
+  "issued": "2026-10-04",
+  "effective": "2026-10-15",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-M12",
+  "issuer": "NEON",
+  "title": "What Neon Costs",
+  "issued": "2026-10-11",
+  "effective": "2026-11-10",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-M13",
+  "issuer": "NEON",
+  "title": "Neon Terms",
+  "issued": "2026-10-18",
+  "effective": "2026-11-17",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-M14",
+  "issuer": "NEON",
+  "title": "Quick Loan Guide",
+  "issued": "2026-11-08",
+  "effective": "2026-11-15",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-N11",
+  "issuer": "NEON",
+  "title": "The app has a new look / অ্যাপের নতুন চেহারা",
+  "issued": "2026-10-11",
+  "effective": "2026-10-18",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "NB-N12",
+  "issuer": "NEON",
+  "title": "Card delivery around New Year",
+  "issued": "2026-12-20",
+  "effective": "2026-12-30",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "OH-C06",
+  "issuer": "OHB",
+  "title": "Circular 6: Specimen cards and the card cabinet / সার্কুলার ৬: নমুনা স্বাক্ষর কার্ড",
+  "issued": "2026-06-14",
+  "effective": "2026-07-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "OH-C07",
+  "issuer": "OHB",
+  "title": "সার্কুলার ৭: রাতের অনুরোধ",
+  "issued": "2026-09-14",
+  "effective": "2026-10-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "OH-C08",
+  "issuer": "OHB",
+  "title": "সার্কুলার ৮: বছর শেষের রেজিস্টার",
+  "issued": "2026-11-15",
+  "effective": "2026-12-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "OH-M01",
+  "issuer": "OHB",
+  "title": "Schedule of Charges 2022 / চার্জের তালিকা ২০২২",
+  "issued": "2021-11-14",
+  "effective": "2022-01-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "OH-M02",
+  "issuer": "OHB",
+  "title": "Account Opening Manual / হিসাব খোলার নির্দেশিকা",
+  "issued": "2025-12-07",
+  "effective": "2026-01-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "OH-M03",
+  "issuer": "OHB",
+  "title": "Limits on Payments and Cash",
+  "issued": "2026-01-11",
+  "effective": "2026-02-01",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "OH-M04",
+  "issuer": "OHB",
+  "title": "Dormant, Deceased and Court-Held Accounts / নিষ্ক্রিয় হিসাব, মৃত গ্রাহকের হিসাব ও আদালতের আদেশে আটকানো হিসাব",
+  "issued": "2026-02-08",
+  "effective": "2026-03-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "OH-M05",
+  "issuer": "OHB",
+  "title": "Fraud Response Manual / জালিয়াতি প্রতিরোধ নির্দেশিকা",
+  "issued": "2025-10-12",
+  "effective": "2025-11-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "OH-M06",
+  "issuer": "OHB",
+  "title": "Card Regulations",
+  "issued": "2026-03-29",
+  "effective": "2026-05-01",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "OH-M07",
+  "issuer": "OHB",
+  "title": "Regulations on the Privacy of Customers",
+  "issued": "2026-04-12",
+  "effective": "2026-05-01",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "OH-M08",
+  "issuer": "OHB",
+  "title": "Complaints Procedure / অভিযোগ পদ্ধতি",
+  "issued": "2026-04-26",
+  "effective": "2026-06-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "OH-M09",
+  "issuer": "OHB",
+  "title": "Merchant and Payroll Services",
+  "issued": "2026-05-17",
+  "effective": "2026-07-01",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "OH-M10",
+  "issuer": "OHB",
+  "title": "Schedule of Charges 2026 / চার্জের তালিকা ২০২৬",
+  "issued": "2025-11-09",
+  "effective": "2026-01-01",
+  "replaces": "OH-M01",
+  "format": "TEXT"
+ },
+ {
+  "id": "OH-M11",
+  "issuer": "OHB",
+  "title": "General Terms and Conditions of Accounts",
+  "issued": "2026-06-21",
+  "effective": "2026-08-15",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "OH-M12",
+  "issuer": "OHB",
+  "title": "Loan Manual / ঋণ নির্দেশিকা",
+  "issued": "2026-07-26",
+  "effective": "2026-09-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "OH-M13",
+  "issuer": "OHB",
+  "title": "Manual of Insurance and Claims",
+  "issued": "2026-08-23",
+  "effective": "2026-10-01",
+  "replaces": null,
+  "format": "PDF"
+ },
+ {
+  "id": "OH-N03",
+  "issuer": "OHB",
+  "title": "Notice 3: Locker rent for 2027",
+  "issued": "2026-10-25",
+  "effective": "2027-01-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "OH-N04",
+  "issuer": "OHB",
+  "title": "Notice 4: Harbour Road branch is moving",
+  "issued": "2026-11-30",
+  "effective": "2027-01-10",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "OH-N05",
+  "issuer": "OHB",
+  "title": "Notice 5: Balance certificates for 2026 / ব্যালেন্স সনদ",
+  "issued": "2026-12-13",
+  "effective": "2027-01-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "SK-C01",
+  "issuer": "SKY",
+  "title": "Circular 1: Visiting customers",
+  "issued": "2026-04-19",
+  "effective": "2026-05-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "SK-C02",
+  "issuer": "SKY",
+  "title": "Circular 2: Welcome letters by email",
+  "issued": "2026-10-18",
+  "effective": "2026-11-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "SK-M01",
+  "issuer": "SKY",
+  "title": "Partner Guide to Fraud Requests",
+  "issued": "2026-05-10",
+  "effective": "2026-06-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "SK-M02",
+  "issuer": "SKY",
+  "title": "Guide to Opening an Account",
+  "issued": "2026-07-05",
+  "effective": "2026-08-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "SK-M03",
+  "issuer": "SKY",
+  "title": "Guide to Payment and Cash Limits",
+  "issued": "2026-07-12",
+  "effective": "2026-08-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "SK-M04",
+  "issuer": "SKY",
+  "title": "Dormant, Deceased and Court-Held Accounts",
+  "issued": "2026-07-19",
+  "effective": "2026-08-10",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "SK-M05",
+  "issuer": "SKY",
+  "title": "Card Guide",
+  "issued": "2026-08-02",
+  "effective": "2026-09-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "SK-M06",
+  "issuer": "SKY",
+  "title": "How We Protect Your Information",
+  "issued": "2026-08-09",
+  "effective": "2026-09-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "SK-M07",
+  "issuer": "SKY",
+  "title": "How to Complain",
+  "issued": "2026-08-16",
+  "effective": "2026-09-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "SK-M08",
+  "issuer": "SKY",
+  "title": "Merchant and Payroll Guide",
+  "issued": "2026-08-30",
+  "effective": "2026-09-15",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "SK-M09",
+  "issuer": "SKY",
+  "title": "Our Charges",
+  "issued": "2026-09-06",
+  "effective": "2026-10-06",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "SK-M10",
+  "issuer": "SKY",
+  "title": "Account Terms",
+  "issued": "2026-09-20",
+  "effective": "2026-10-20",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "SK-M11",
+  "issuer": "SKY",
+  "title": "Borrowing from Skyline",
+  "issued": "2026-10-04",
+  "effective": "2026-10-20",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "SK-M12",
+  "issuer": "SKY",
+  "title": "Health and Travel Cover: Claims Guide",
+  "issued": "2026-10-18",
+  "effective": "2026-11-01",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "SK-N01",
+  "issuer": "SKY",
+  "title": "Our Riverside office is open",
+  "issued": "2026-07-26",
+  "effective": "2026-08-02",
+  "replaces": null,
+  "format": "TEXT"
+ },
+ {
+  "id": "SK-N02",
+  "issuer": "SKY",
+  "title": "Skyline hours at New Year",
+  "issued": "2026-12-13",
+  "effective": "2026-12-31",
+  "replaces": null,
+  "format": "TEXT"
+ }
+]

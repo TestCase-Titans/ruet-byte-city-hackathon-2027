@@ -1,0 +1,15 @@
+{
+  "id": "BC-M12",
+  "issuer": "BCB",
+  "title": "Account Opening Manual, 7th edition",
+  "issued": "2026-05-17",
+  "effective": "2026-06-01",
+  "replaces": null,
+  "body": null,
+  "attachment": {
+    "id": "BC-M12",
+    "name": "BC-M12.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/BC-M12/file"
+  }
+}

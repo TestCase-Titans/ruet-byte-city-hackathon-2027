@@ -1,0 +1,222 @@
+Old Harbour Bank
+Established 1952
+Manual
+Limits on Payments and Cash
+Reference
+OH-M03
+Issued
+11 January 2026
+In force from
+1 February 2026
+Old Harbour Bank
+OH-M03 Limits on Payments and Cash
+Page 2 of 5
+In force from 1 February 2026
+Contents
+1. Document control
+2
+2. Application
+2
+3. Terms used
+2
+4. Table of limits
+3
+5. Payments at the counter
+3
+6. Large sums in cash
+4
+7. A higher limit for a Business customer
+4
+8. Registers
+4
+9. Annexed form
+5
+10. Sign-off
+5
+Old Harbour Bank. Established 1952.
+1. Document control
+Number
+OH-M03
+Issued
+11 January 2026
+In force from
+1 February 2026
+Kept by
+Head of Branch Operations
+To be read with
+OH-M05
+2. Application
+2.1
+This Manual states how much may leave an account in a day, by what means, and what notice a branch
+requires for a large sum in cash.
+2.2
+It applies to every Personal, Salary, Student and Business account. Joint, Minor and Non-resident
+accounts are kinds of Personal account and follow the line for Personal.
+2.3
+Fraud freezes are decided under OH-M05 and not under this Manual.
+3. Terms used
+3.1
+Transfer: a payment made in the Bank's app from an account at the Bank to another account or to a
+wallet.
+Old Harbour Bank
+OH-M03 Limits on Payments and Cash
+Page 3 of 5
+In force from 1 February 2026
+3.2
+Counter payment: cash paid by an officer across the counter of a branch, against a cheque or a
+withdrawal slip.
+3.3
+Notice of cash: the customer's word to the branch, given beforehand, that a large sum in cash will be
+wanted.
+3.4
+Business customer: a customer whose account stands as a Business account on the Bank's record.
+4. Table of limits
+Means of payment
+Account
+Limit
+Transfer in the app
+Personal, Salary, Student
+250,000 Tk a day
+Transfer in the app
+Business
+1,500,000 Tk a day
+Cash machine
+All
+150,000 Tk a day
+Card payment in a shop
+All
+250,000 Tk a day
+Counter payment
+All
+No limit. Above 300,000 Tk, Clause 6.1 applies
+Cheque
+All
+No limit
+Money received
+All
+No limit
+4.1
+A transfer between accounts of the same customer at the Bank is not counted towards the limit.
+4.1.1
+The accounts must stand under the same customer number. An account of a relative is not an
+account of the same customer, even where the two share a telephone number.
+4.2
+The app makes payments at all hours, and the Bank's cash machines are open at all hours. The limits
+are the same on working days, at the weekend and on holidays.
+4.3
+A payment that would pass the limit is not made in part. The customer may enter a smaller sum, or
+attend at a branch.
+4.4
+No officer may raise a limit at the counter or by telephone. A higher limit is given only under Section 7.
+5. Payments at the counter
+5.1
+Counters are open from 10:00 AM to 4:00 PM on working days, which are Sunday to Thursday.
+5.2
+The customer shall produce:
+5.2.1
+the cheque book or a completed withdrawal slip; and
+5.2.2
+the national identity card (NID) or the passport.
+5.3
+The Counter Officer compares the signature with the specimen card. In a Joint account, the signatures
+must be those which the holders chose in writing. In a Business account, only a signatory named on the
+Bank's record may sign.
+5.4
+Where a signature does not agree with the card, the officer passes the cheque or slip to the Assistant
+Manager, who may ask the customer to sign again.
+Old Harbour Bank
+OH-M03 Limits on Payments and Cash
+Page 4 of 5
+In force from 1 February 2026
+5.5
+The cash is counted before the customer. The customer signs the back of the cheque or slip on
+receiving it.
+6. Large sums in cash
+6.1
+A customer who wants more than 300,000 Tk in cash shall tell the branch 2 working days before. This
+gives the branch time to bring in the notes.
+6.2
+The notice may be given at the counter or by letter. It states the account, the sum, the day and, where
+the customer has a preference, the kind of notes.
+6.3
+The Counter Officer enters the notice in the Cash Notice Register and gives the customer a slip
+bearing the number of the entry.
+6.4
+On the day, the customer attends with the papers in Clause 5.2. The slip is not itself an authority to
+pay.
+6.5
+Cash above 300,000 Tk is counted by the Counter Officer and again by the Assistant Manager, away
+from the open counter.
+6.6
+A customer who no longer needs the cash tells the branch, and the entry is struck through and signed.
+6.7
+A cheque has no upper limit. Where it is paid into an account, no notice is needed. Where it is to be
+paid in cash above 300,000 Tk, the notice in Clause 6.1 is given as for any other counter payment.
+7. A higher limit for a Business customer
+7.1
+Only a Business customer may apply. The application is made on Form 14-A, signed by those who may
+sign on the account and stamped with the seal of the business.
+7.2
+The Counter Officer compares the signatures with the specimen cards, enters the form in the Limits
+Register and passes it to the Assistant Manager.
+7.3
+The Branch Manager answers within 7 working days. The answer is written on the form, a copy of
+which is given to the customer.
+7.4
+The answer states the limit allowed and the day from which it applies. Until that day the limit in
+Section 4 continues.
+7.5
+A higher limit belongs to the one account named on the form. The customer may give it up at any time
+by letter.
+7.6
+Where the persons who may sign on the account are changed, the higher limit remains, and the new
+signatories sign the Limits Register at the branch.
+8. Registers
+Register
+Entries
+Kept by
+Cash Notice Register
+Date of notice, account, sum, day wanted, officer
+Counter Officer
+Limits Register
+Form 14-A received, limit asked for, answer, date
+Assistant Manager
+Old Harbour Bank
+OH-M03 Limits on Payments and Cash
+Page 5 of 5
+In force from 1 February 2026
+8.1
+The Assistant Manager compares the Cash Notice Register with the branch's cash at the opening of
+each working day.
+9. Annexed form
+Form 14-A: Application for a higher limit
+Name of business:
+Business account:
+Branch:
+Means of payment: 
+ transfer in the app 
+ cash machine 
+ card payment in a shop
+Limit asked for, in figures and words:
+Purpose:
+Wanted from (date):
+Name and signature of each signatory:
+Seal of the business:
+Date:
+For the Bank
+Signatures compared, Counter Officer:
+Entry in the Limits Register:
+ Allowed, limit:
+from:
+ Not allowed, reason:
+Branch Manager:
+Date:
+10. Sign-off
+By order of the Head of Branch Operations.
+Name
+Signature
+Date
+Prepared by
+Checked by
+Approved by
+Seal of the Bank:

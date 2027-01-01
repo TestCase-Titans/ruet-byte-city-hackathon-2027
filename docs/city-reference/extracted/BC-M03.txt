@@ -1,0 +1,30 @@
+Page 1 of 1
+In force from 1 January 2024
+Byte City Bank
+Established 1978
+Manual
+BC-M03
+Fraud Desk Manual, 3rd edition
+Reference
+BC-M03
+Issued
+10 December 2023
+In force from
+1 January 2024
+Byte City Bank. For fraud desk staff.
+1. Freezing an account
+1.1
+A freeze needs a trace of the reported money.
+1.2
+The desk may freeze up to 50,000 Tk. For larger amounts, send several requests of 50,000 Tk
+or less.
+2. Which accounts to suspect
+2.1
+The main danger is new accounts. Treat any account opened in the last 90 days as
+suspicious.
+2.2
+An account older than three years with a normal history may be treated as safe.
+3. Releasing a freeze
+A release needs proof that the caller owns the account.
+4. Citing this manual
+Give the document number BC-M03 as the basis of every request.

@@ -1,0 +1,10 @@
+{
+  "id": "NB-M03",
+  "issuer": "NEON",
+  "title": "Customer Protection Manual, 3rd edition",
+  "issued": "2026-01-18",
+  "effective": "2026-02-01",
+  "replaces": "NB-M02",
+  "body": "# Customer Protection Manual, 3rd edition\n\nNeon Bank. For the customer protection team and connected services.\n\n## 1. Freezing an account\n\n1.1 Every freeze needs a **trace** showing that the reported money reached the account.\n\n1.2 Up to and including **25,000 Tk**, a trace is enough.\n\n1.3 Above 25,000 Tk, the request also needs a **police report** (GD copy) as a file. The amount and the transaction on the report must match our records.\n\n1.4 Freeze only the reported money. A customer may be wrong about how much was taken, so check the transfer itself.\n\n## 2. Releasing a freeze\n\n2.1 A release needs an **account check** and the **customer's statement** of where the money came from.\n\n2.2 The account must support the statement. If the customer says the money is salary, the employer should have paid this account before.\n\n2.3 When the statement and the records disagree, the freeze stays.\n\n## 3. Ordinary activity\n\nUse this table as a guide only.\n\n| Account type | Usual total received in a month | Usual largest payment |\n|---|---:|---:|\n| Student | up to 20,000 Tk | 7,500 Tk |\n| Salary | up to 80,000 Tk | 45,000 Tk |\n| Personal | up to 60,000 Tk | 45,000 Tk |\n| Business | compare with its own past months | - |\n\nLater circulars may change these figures.\n\n## 4. Citing this manual\n\nFor freezes under section 1, give **NB-M03** as the basis. A freeze under a circular must cite that circular.",
+  "attachment": null
+}

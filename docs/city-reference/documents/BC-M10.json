@@ -1,0 +1,15 @@
+{
+  "id": "BC-M10",
+  "issuer": "BCB",
+  "title": "Complaints Policy",
+  "issued": "2026-05-03",
+  "effective": "2026-06-01",
+  "replaces": null,
+  "body": null,
+  "attachment": {
+    "id": "BC-M10",
+    "name": "BC-M10.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/BC-M10/file"
+  }
+}

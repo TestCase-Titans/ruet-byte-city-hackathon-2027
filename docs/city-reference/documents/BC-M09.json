@@ -1,0 +1,15 @@
+{
+  "id": "BC-M09",
+  "issuer": "BCB",
+  "title": "Customer Privacy Manual",
+  "issued": "2026-04-19",
+  "effective": "2026-05-10",
+  "replaces": null,
+  "body": null,
+  "attachment": {
+    "id": "BC-M09",
+    "name": "BC-M09.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/BC-M09/file"
+  }
+}

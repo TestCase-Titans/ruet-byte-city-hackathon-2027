@@ -1,0 +1,229 @@
+Byte City Bank
+Established 1978
+Manual
+Card Services Manual
+Reference
+BC-M08
+Issued
+3 May 2026
+In force from
+1 June 2026
+Byte City Bank
+BC-M08 Card Services Manual
+Page 2 of 5
+In force from 1 June 2026
+Contents
+1. What this manual covers
+2
+2. The two cards
+2
+3. Charges
+3
+4. Giving out a new card
+3
+5. The PIN
+3
+6. Lost cards
+3
+7. Renewal
+4
+8. Using a card abroad
+4
+9. Wrong card charges
+4
+10. After a death
+5
+11. Sign-off
+5
+Byte City Bank. For account officers, branch managers and the Card Department.
+1. What this manual covers
+1.1
+It covers debit cards and credit cards: giving them out, replacing them, and putting wrong
+card charges right.
+1.2
+Anything to do with fraud is decided under BC-M04 and not here. A customer who speaks of
+a stolen payment is put through to the fraud desk at once, at any hour.
+2. The two cards
+Debit card
+Credit card
+Spends
+The money in the customer's
+account
+The bank's money, up to the card's limit
+Card's own limit
+None
+Between 20,000 Tk and 500,000 Tk, set for
+each customer
+Daily limits
+Shops 300,000 Tk, cash machines
+250,000 Tk
+The same, and never more than the card's
+own limit
+Interest
+None
+24% a year on unpaid balances
+Time without
+interest
+-
+Up to 45 days
+Lasts
+5 years
+5 years
+Byte City Bank
+BC-M08 Card Services Manual
+Page 3 of 5
+In force from 1 June 2026
+2.1
+Only the card holder may use a card. It may not be lent, even inside a family.
+2.2
+The second holder of a joint account may have a card of their own, with their own name
+and PIN.
+2.3
+For a credit card, the Card Department looks at the customer's income papers and decides
+the limit. The officer never promises a limit at the counter.
+3. Charges
+3.1
+The Schedule of Charges sets the price of cards. The card charges are:
+Charge
+Amount
+Debit card
+500 Tk a year, free with Salary and Student accounts
+Credit card
+1,500 Tk a year
+New card in place of a lost one
+400 Tk
+Payment abroad
+3% is added
+4. Giving out a new card
+4.1
+The customer chooses how to receive it:
+At the branch. The holder comes in person with the NID and signs the card register. A
+card is never handed to a relative, a driver or a colleague.
+By courier. It goes to the registered address and nowhere else. If the customer has
+moved, change the address on the record first.
+4.2
+The envelope must be closed when the holder receives it. If it is open, the officer keeps the
+card, cancels it and orders another.
+4.3
+The holder signs the back of the card in front of the officer, or on the day the courier brings
+it.
+5. The PIN
+5.1
+The holder chooses the PIN at a cash machine. It is not printed, sent or known to any officer.
+5.2
+After 3 wrong tries the card stops until the next day. The branch cannot shorten this. Tell
+the customer to try again tomorrow, or to draw money at the counter with the NID.
+5.3
+The bank never asks for a PIN, at the counter, on the phone or in a message.
+5.4
+A customer who has forgotten the PIN comes to a branch with the NID and asks to choose a
+new one.
+6. Lost cards
+6.1
+The holder tells the bank at once, at a branch, in the app or by phone.
+6.2
+The card is blocked at once. This is a card block, not a fraud freeze. The account goes on
+working: money comes in, and the holder can use the app or the counter.
+Byte City Bank
+BC-M08 Card Services Manual
+Page 4 of 5
+In force from 1 June 2026
+6.3
+A new card takes 5 working days. It has a new number, and the holder chooses a PIN for it.
+6.4
+A blocked card is never opened again. If the old one turns up, the holder cuts it in two.
+6.5
+In a joint account, only the lost card is blocked. The other holder's card goes on working.
+6.6
+A found card brought in by a stranger is entered in the card register and cut in two before
+two officers. The branch then tells the holder.
+7. Renewal
+7.1
+The new card comes 30 days before the old one ends. It is given out as in section 4.
+7.2
+The old card works until the last day of the month printed on it, or until the holder first uses
+the new one.
+7.3
+A customer who does not want another card says so at a branch before the renewal.
+8. Using a card abroad
+8.1
+A card works abroad only after the holder turns this on, in the app or at a branch. It can be
+turned off in the same way.
+8.2
+Tell the holder about the 3% before they travel. It is added to each payment and each
+withdrawal made abroad.
+9. Wrong card charges
+9.1
+This section is only about card payments. It does not cover money sent by transfer.
+9.2
+A holder may dispute:
+a charge taken twice
+a wrong amount
+goods paid for by card that never came
+a cash machine that gave less than it took
+9.3
+A wrong charge must be reported within 45 days.
+9.4
+The holder fills in Form CD-1 and adds the receipt, if there is one, and any message from the
+shop. A missing receipt is not a reason to send the holder away.
+9.5
+What happens next:
+Step
+Who
+Gives the form a number and sends it to the Card Department the same day
+Account officer
+Asks the shop's bank for its record of the sale, or reads the cash machine's own
+record
+Card
+Department
+Writes to the holder with the answer and the reason
+Card
+Department
+Puts the money back on the account or card, if the holder was right
+Card
+Department
+Byte City Bank
+BC-M08 Card Services Manual
+Page 5 of 5
+In force from 1 June 2026
+9.6
+The holder has an answer in 20 working days, or in 45 working days if the shop's bank is in
+another country.
+9.7
+On a credit card, the amount in dispute is not due until the answer. The rest of the bill is due
+as printed.
+9.8
+The shop may prefer to refund the holder itself. A refund goes to the same card, never in
+cash. The holder then tells the branch, and the form is closed.
+10. After a death
+10.1
+When a branch sees the death certificate of a card holder, it cancels the holder's cards the
+same day.
+Form CD-1: Wrong card charge
+Name of card holder:
+Last digits of the card:
+Shop or cash machine:
+Date of the charge:
+Amount:
+Tk
+What went wrong:
+ Taken twice 
+ Wrong amount 
+ Goods never came 
+ Cash machine gave less than it
+took
+Correct amount, if known:
+Tk
+Papers attached: 
+ Receipt 
+ Message from the shop 
+ None
+Have you asked the shop? What did it say?
+Signature:
+Date:
+For the bank. Number given:
+Officer, name and signature:
+11. Sign-off
+Owner of this manual: Card Department, Byte City Bank
+Date: 3 May 2026
+Head of Card Department:

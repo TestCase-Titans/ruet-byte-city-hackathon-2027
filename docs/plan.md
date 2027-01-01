@@ -21,6 +21,16 @@ Byte City, Mission 02. Written 1 January 2027, 10:55–11:20 Bangladesh time. Th
 > 10. **Section 9, victim's bank (P3, T1.4; P1 for `cases.victim_bank`).** It is the bank the stolen money left, not the bank the first message came through.
 > 11. **Sections 5 and 10, linking (P2, T1.1, T2.1).** A relative's message is also matched by the named person and bank.
 > 12. **Section 12, experiments.** E1, E2, E6 and E12 to E15 are answered.
+>
+> **Changes at 11:55, from comparing with `docs/architecture.md` §13.** Read again if you own one of these.
+>
+> 13. **6.5, unclear accounts (P2, T1.1; P1, T1.2).** When the theft is established, an `UNCLEAR` account gets `S_min` frozen at once. An account at an unconnected bank is never `HONEST` by silence (6.4).
+> 14. **6.4, shop shortcut (P2, T1.1).** An established business that forwards tainted money to strangers within 15 minutes is no longer `HONEST` by the shortcut. Agents keep it.
+> 15. **R4, after a `504` (P2, T0.2).** Check `LIST_REQUESTS` twice, at least 1 city minute apart, and the account's freezes, before a new request. `Idempotency-Key` is always a fresh `action_uid`.
+> 16. **6.1, victim at an unconnected bank (P2, T1.1).** The caller is the probable owner when the paying bank is not connected and is their login bank.
+> 17. **6.2, refund scam (P2, T1.1 `intake_rules.py`).** "Someone sent it to me by mistake, send it back" is a trick, not a mistake.
+> 18. **Section 5, statement (P2, T1.1).** Ask `HOW_IT_HAPPENED` in every theft case at once.
+> 19. **Sections 5 and 10, new intake kinds (P2, T1.1, T2.1).** `OWN_ACCOUNT_QUESTION` and `LEGAL_OR_ACCOUNT_STATUS`, with their replies.
 
 **How this file is laid out.** Section numbers follow the 16 items of `docs/PLAN_PROMPT.md`. The file is ordered by marks: READY TO BUILD, then 6 Fraud decisions, 7 Bank rules, 8 Data model, 9 Contract, 12 Failures, 10 LLM use, 11 Security, then 2 Requirements, 3 Decisions, 4 Architecture, 5 Lifecycles, 13 Front end, 14 Build phases (with conventions), 15 Deployment and presentation, 16 Assumptions, and the worst-case walk-through.
 
@@ -142,7 +152,8 @@ stateDiagram-v2
 
 **After a `504`.** Measured at OHB: the lost request leaves no `ACTION_RESULT`, no `action_id` and nothing in `GET /runs/{run}`. Only `LIST_REQUESTS` and the account's `freezes` show it. Sending the same body again with the same `Idempotency-Key` made a **second freeze**, so never resend to find out.
 
-- `REQUEST_FREEZE`: call `LIST_REQUESTS` and look for the account, amount and basis among requests that have no action of ours. If it is there, the action is `ADOPTED`: repeat `LIST_REQUESTS` until the status is no longer `PENDING`, and take the `freeze_id` from it. No event will come. If it is not there, release the reservation, run the tracer again and reserve again, because the money may have moved.
+- `REQUEST_FREEZE`: call `LIST_REQUESTS` and look for the account, amount and basis among requests that have no action of ours. If it is there, the action is `ADOPTED`: repeat `LIST_REQUESTS` until the status is no longer `PENDING`, and take the `freeze_id` from it. No event will come. If it is not there, **do not conclude yet**: the lost request may reach the bank late (not measured). Keep the reservation, read the account's `freezes` (or `own_freezes`), and call `LIST_REQUESTS` once more at least 1 city minute after the first. Only when both checks show nothing: release the reservation, run the tracer again, reserve again, and send a new action with a new `action_uid`, because the money may have moved. `LIST_REQUESTS` is itself an action (1 city minute, result by event, and it can time out too), so this costs about 2 city minutes; an innocent holder frozen twice is worse. If tests show that a lost request is always listed at once, drop the second check.
+- The `Idempotency-Key` is our fresh `action_uid` for every action, never a hash of the body: two equal requests on purpose (a DOEL split of 100,000 into 50,000 + 50,000) would otherwise share a key, and the bank would return the first instead of making the second.
 - `CONFIRM_FREEZE` and `RELEASE_FREEZE`: `LIST_REQUESTS` lists only freeze requests, so read `GET /freezes/{id}` (not measured).
 - The other actions can be sent again without harm (not measured).
 
@@ -303,7 +314,12 @@ if message.transfer_ref:
     elif the text says the money was taken from someone else (a relative, a friend):
         seeds = [tx]; reporter_is_owner = false                         # CN-02 §2.2: anyone may report a theft; a freeze needs only a light check (§3)
         doubt("Reported by someone who does not own the account")       # the reply says only that the report was received (CN-02 §2.3)
+    elif tx.from_bank is not connected in this run and tx.from_bank == message.bank:
+        seeds = [tx]; reporter_is_owner = PROBABLE                      # customer.accounts lists only accounts at connected banks (API §2)
+        doubt("The caller's own bank is not connected, so we cannot confirm that the paying account is theirs")
     else: doubt("The transfer named is not from the caller's own account, and the caller does not say whose it is")
+if not seeds and message.bank is not connected in this run:   # no ref, and the victim's bank shows us nothing
+    ASK_CALLER TRANSACTION_ID and RECIPIENT at once, then look the transfer up      # unverified: how a lookup behaves when the paying bank is not connected
 if not seeds:                                          # no ref, or a wrong one
     for acc in victim_accounts:
         for t in GET /accounts/{acc}/transfers (tonight, dir = OUT):
@@ -325,14 +341,15 @@ Why these numbers: 2% covers fees and rounding in a claimed amount; 30 minutes c
 | Signal | Points | Source of the rule |
 |---|---:|---|
 | Caller says the money left without their permission, or that someone tricked them (OTP, fake officer, lottery, remote app, changed bank details) | +3 (+2 when `reporter_is_owner = false`) | Rulebook §3; `CN-03` §1.1: "কাউকে ঠকিয়ে টাকা পাঠাতে বাধ্য করলেও তা চুরি" [tricking someone into sending money is also theft] |
-| Transfer exists, happened tonight, and is from the caller's own account, or from the account of the person the caller reports for (6.1) | required | Rulebook §6: the customer id is true, the text is a claim; `CN-02` §2.2: anyone may report a theft |
+| Transfer exists, happened tonight, and is from the caller's own account, the account of the person the caller reports for, or (when the paying bank is not connected) the caller's probable own account (6.1) | required | Rulebook §6: the customer id is true, the text is a claim; `CN-02` §2.2: anyone may report a theft |
 | Recipient is a first-time payee of the victim | +2 | |
 | Recipient shows mule signals (6.4) | +2 | |
 | Victim paid the recipient 2 or more times in earlier months | −4 | Rulebook §3: a quarrel over goods is not theft |
 | Memo or story names goods, a delivery, a shop debt or an order ("baki", "advance", "order", "delivery") | −3 | same |
-| Caller says they sent it by mistake, with no trick | −2 | Not theft by the rulebook's definition. No bank document covers wrong transfers (7.2), so we answer with the bank's complaint route and freeze nothing unless the recipient scores `MULE` |
+| Someone else said *they* had sent money to the caller by mistake and asked for it back, and the caller sent it ("bhul kore pathaisi, ferot den", "ভুল করে পাঠিয়েছি", "sent by mistake, please return") | sets `tricked = true`, so the +3 row applies | A refund scam is a trick (`CN-03` §1.1). The keyword fallback must check **who** claimed the mistake: the same words appear in both cases |
+| Caller says they themselves sent it to the wrong person by mistake, and nobody asked them to | −2 | Not theft by the rulebook's definition. No bank document covers wrong transfers (7.2), so we answer with the bank's complaint route and freeze nothing unless the recipient scores `MULE` |
 
-`theft_score >= 4` → **theft**. `1..3` → **unsure**: open the case, ask `HOW_IT_HAPPENED`, watch the recipient, freeze only if the recipient later scores `MULE` and the money starts to leave. `<= 0` → **not theft**: no freeze, close `REJECTED` with a polite explanation and the bank's dispute route.
+`theft_score >= 4` → **theft**. `1..3` → **unsure**: open the case, ask `HOW_IT_HAPPENED`, watch the recipient, and freeze only as 6.5 allows for an unsure theft (`MULE`, or `S_min` once the money starts to leave). `<= 0` → **not theft**: no freeze, close `REJECTED` with a polite explanation and the bank's dispute route.
 
 **How an unsure case ends.** When the answers are in, or 10 city minutes before the run ends, score again. If the theft score is still below 4 and we froze nothing, close as `REJECTED`, record the doubt, and tell the caller what we could not confirm. Never close it as `LOST`: that would say that a theft happened.
 
@@ -393,13 +410,21 @@ score = Σ weights of signals that hold
 positives = number of positive signals that hold, not counting support-only ones
 if account.type == AGENT and money moved both ways in earlier months:   # DW-M02 §3: strangers and small cuts are normal for agents
     drop MANY_STRANGERS and CUT_KEPT
-if ESTABLISHED_BUSINESS and not SPIKE:           HONEST      # CN-03 §3, DW-M02 §3: an ordinary payment to a shop or an agent
+forwarded = 50% or more of the tainted inflow left within 15 city minutes to first-time payees other than CASH
+if ESTABLISHED_BUSINESS and not SPIKE and (account.type == AGENT or not forwarded):
+                                                 HONEST      # CN-03 §3, DW-M02 §3: an ordinary payment to a shop or an agent
 elif score >= 0.50 and positives >= 2:           MULE
 elif score <= 0.10 or (PRIOR_DEALINGS and ESTABLISHED_BUSINESS): HONEST
 else:                                            UNCLEAR
+if account.view == LIMITED and verdict == HONEST and not PRIOR_DEALINGS:
+    verdict = UNCLEAR                            # most signals cannot be computed at an unconnected bank, so silence is not honesty
 ```
 
 **Why `SPIKE` and the business rule look like this.** We ran this section on our recorded runs, at the minute each message arrived. With the first version (tonight's inflow at least 3× the best month), 4 of the 14 accounts that held stolen money stayed `UNCLEAR`, so the 125,000 Tk in them would have been cashed out while we watched. If a thief spent 8,000 Tk in a shop, only 20 of 61 honest shops scored `HONEST`. With the version above, all 14 score `MULE` and 58 of 61 shops score `HONEST`. In 223 honest account-months, no single payment passed the 1.2× line. The recordings are test data only; no account or amount from them is in the rule. They contain no `AGENT` account, so the agent rule rests on `DW-M02` §3 alone.
+
+**Why the shortcut has an exception.** A shop pays known suppliers; it does not pass a fresh payment on to strangers within minutes. `BC-C08` is about an account whose "long history was real, but it belonged to someone who no longer used it", so a long business history alone must not make forwarding honest. Agents keep the plain shortcut, because passing money on (as cash) is their job (`DW-M02` §3).
+
+**Limit of the 1.2× line.** It was checked on recorded runs only, and the Evaluator uses new problems. The design does not depend on it being right: when the theft is established, an `UNCLEAR` account still gets `S_min` frozen at once (6.5).
 
 Two positive signals are always required, because "**একটি লক্ষণ দিয়ে কিছু প্রমাণ হয় না।**" [one sign proves nothing] (`CN-03` §2; also [Neo4j](https://neo4j.com/developer/industry-use-cases/whitepapers/finserv/fraud/mule-account-mitigation/)). The weights are our own choice and will be shown to judges as such. They are tested with generated accounts in `backend/tests/test_mule_score.py`: a busy shop with 40 payers must score `HONEST`, also when a mule spends stolen money there; so must an agent who pays out cash for a mule; a student account that forwards 90% in 5 minutes must score `MULE`; the same amounts with the memos and names changed must give the same verdict.
 
@@ -429,9 +454,12 @@ reserve(theft, account, amount):             # one DB transaction, SELECT ... FO
 | Verdict | Amount |
 |---|---|
 | `MULE` | `min(S_max, free balance)` through `reserve` |
-| `UNCLEAR`, money still there | Watch only |
-| `UNCLEAR`, money starts to leave (`TRANSFER_SEEN` OUT) or the run has under 15 minutes left | `S_min` through `reserve` |
+| `UNCLEAR`, theft established (`theft_score >= 4`) | `S_min` through `reserve` **at once**, and watch. Raise it to `S_max` only if the account later scores `MULE` |
+| `UNCLEAR`, theft unsure (`theft_score` 1..3), money still there | Watch only |
+| `UNCLEAR`, theft unsure, money starts to leave (`TRANSFER_SEEN` OUT) or the run has under 15 minutes left | `S_min` through `reserve` |
 | `HONEST` | Nothing. The part is marked `spent_at_honest`, reported to the bank, and counted as lost for the victim |
+
+**Why an `UNCLEAR` account is frozen at once when the theft is established.** Waiting for a sign that the money is leaving usually means watching it go: a cash-out is one withdrawal, and a freeze takes about 6 city minutes. The rules support acting: a freeze needs only a light check, because "Waiting can lose the money, and a freeze can be undone" (`CN-02` §3), and stolen money stays stolen as it moves (`CN-03` §1.2). The harm is bounded: `S_min` is only money that must be stolen, never the holder's own, and 6.8 lifts the freeze quickly if new facts clear the account ("ভুল হলে দ্রুত তুলে নিন" [if wrong, lift it quickly], `CN-03` §4). `HONEST` accounts are never frozen.
 
 **Outcome of a theft case** (code, at close): `frozen = Σ ACTIVE_PERM for the theft`. `RECOVERED` only if `frozen >= stolen`; `PARTIAL` if `0 < frozen < stolen`; `LOST` if `frozen = 0` and the theft is established (`theft_score >= 4`); otherwise `REJECTED` (6.2). Temporary, requested or under-review amounts never count. This is the "recoverable stolen amount" that R4 refers to: all of the proven stolen amount.
 
@@ -702,7 +730,7 @@ Built from `docs/old-risks.md`; ids kept so tests can be named `test_R5_…`. **
 | R3 **corrected** | Backend restart mid-run | Catch up from `contiguous_n` (not the highest `n`); then reconcile every `UNCERTAIN` action with `LIST_REQUESTS`, every `SENT` action past `ready_at` with `GET /actions/{id}`, every freeze with `GET /freezes/{id}` | Kill the backend for 60 s during `test-4` at 9 s/min; all cases finish, no duplicate requests in the dashboard log |
 | R3b **new** | Two `R-1`s (new container, Evaluator) | New `run_uid` (R3 in READY TO BUILD); old records stay on the old run | Restart the server's Test Runner and run `test-1` twice; two runs, no events dropped |
 | R4 | No `200` within 5 s | Receiver does: key check, size check, one insert, `200`. No outgoing call, no LLM | Load test: 20 events/s answered under 100 ms |
-| R5 **corrected** | `504 BANK_TIMEOUT` | Action `UNCERTAIN`, reservation kept. Never resend to find out: call `LIST_REQUESTS`. Listed → adopt it and poll the list for the result. Not listed → trace again, reserve again, new action (R4) | Test double that ignores the key, returns 504 and freezes anyway; exactly one freeze. Then one that returns 504 without freezing. `D8` |
+| R5 **corrected** | `504 BANK_TIMEOUT` | Action `UNCERTAIN`, reservation kept. Never resend to find out: call `LIST_REQUESTS`. Listed → adopt it and poll the list for the result. Not listed twice, at least 1 city minute apart, and not in the account's `freezes` → trace again, reserve again, new action (R4) | Test double that ignores the key, returns 504 and freezes anyway; exactly one freeze. One that lists the lost request only on the second `LIST_REQUESTS`; still one freeze. One that returns 504 without freezing. `D8` |
 | R6 | `503 BANK_UNAVAILABLE` | Did not happen: retry after 1.5 s, 3 times, then every city minute while money is there | Test double |
 | R7 | `429` | Limiter at 8/s per run, priority queue: connect > freeze/confirm/release > trace lookups > watches > documents | Burst test |
 | R8 | LLM down, slow or out of quota | Every call has a timeout and a fallback (section 10). Tracing and freezes never wait for the LLM | Run `test-4` with `LLM_MODE=down`; freezes still sent |
@@ -759,7 +787,7 @@ E3–E5, E7–E11 from the old list do not change what we build; we handle both 
 
 | Task | Input | Output schema (fields) | Timeout | Fallback |
 |---|---|---|---|---|
-| `intake` | Message text, attachment names, whether an account in the text is the caller's own | `kind` (`THEFT`, `RELEASE_REQUEST`, `QUESTION`, `OTHER_PERSON_INFO`, `THANKS`, `SPAM`, `COMPLAINT`, `UNCLEAR`), `language` (`bn`, `banglish`, `en`, `mixed`), `claimed_amount`, `claimed_time`, `transfer_ids[]`, `account_ids[]`, `tricked` bool, `how` (short), `asks_about_other_person` bool, `named_person` (Latin letters), `named_bank`, `question_topic` | 8 s, 1 retry | Flash-Lite, then keyword rules in `cases/intake_rules.py` |
+| `intake` | Message text, attachment names, whether an account in the text is the caller's own | `kind` (`THEFT`, `RELEASE_REQUEST`, `QUESTION`, `OWN_ACCOUNT_QUESTION`, `OTHER_PERSON_INFO`, `LEGAL_OR_ACCOUNT_STATUS` (court order, dormant, deceased, card block), `THANKS`, `SPAM`, `COMPLAINT`, `UNCLEAR`), `language` (`bn`, `banglish`, `en`, `mixed`), `claimed_amount`, `claimed_time`, `transfer_ids[]`, `account_ids[]`, `tricked` bool, `how` (short), `asks_about_other_person` bool, `named_person` (Latin letters), `named_bank`, `question_topic` | 8 s, 1 retry | Flash-Lite, then keyword rules in `cases/intake_rules.py` |
 | `read_file` | PDF text layer, or page images at 150 dpi (max 2 pages) | `doc_type` (`SMS`, `RECEIPT`, `POLICE_REPORT`, `OTHER`), `transfer_ids[]`, `amounts[]`, `dates[]`, `accounts[]`, `names_present` bool, `hidden_text_suspected` bool | 15 s | Tesseract `ben+eng`, regex for `TX-`, account ids and amounts |
 | `parse_rule` | New document text or images | 7.3 schema with a quote per field | 20 s | 7.4 step 5 |
 | `pick_docs` | Question, list of in-force doc ids and titles for that bank and `CITY`, the bank's notices | up to 3 doc ids, or `NOTICE:<uid>` | 6 s | Keyword overlap on titles |
@@ -976,9 +1004,11 @@ Times in city minutes from the message (`t = 0`). Request delays from API §5.
 
 | Case | Steps and timing | Close |
 |---|---|---|
-| **Theft** | t0: store, lookups, intake, theft score, trace, open case, `WATCH_ACCOUNT` each tainted account (1), reserve and `REQUEST_FREEZE` for `MULE` accounts (6), `ASK_CALLER HOW_IT_HAPPENED` at once if any target rule needs a statement (5), `POLICE_REPORT` if NEON above 25,000. t1–t6: `TRANSFER_SEEN` → re-trace and act on the next account. t6: results; confirm temporary freezes when evidence is held (3). Renew a temporary freeze within 10 minutes of its acceptance. | When nothing is pending (R4): `RECOVERED`, `PARTIAL` or `LOST` |
+| **Theft** | t0: store, lookups, intake, theft score, trace, open case, `WATCH_ACCOUNT` each tainted account (1), reserve and `REQUEST_FREEZE` for `MULE` accounts (6), `ASK_CALLER HOW_IT_HAPPENED` at once in **every** theft case (5; it runs in parallel, costs nothing on the critical path, and is ready when `NB-C14`, `SK-M01` or a mid-run rule change asks for a statement), `POLICE_REPORT` if NEON above 25,000. t1–t6: `TRANSFER_SEEN` → re-trace and act on the next account. t6: results; confirm temporary freezes when evidence is held (3). Renew a temporary freeze within 10 minutes of its acceptance. | When nothing is pending (R4): `RECOVERED`, `PARTIAL` or `LOST` |
 | **Request to lift a freeze** | t0: intake, ownership check, `ASK_CALLER SOURCE_OF_MONEY` (5), lookups of the payer's history; t5: decide (6.9); `RELEASE_FREEZE` (2) | t7 `RELEASED`, or t5 `RELEASE_REFUSED` |
 | **Ordinary question** | t0: `pick_docs`, `answer`, reply guard, `POST /messages/{id}/reply` | No case |
+| **Question about the caller's own account** ("how much is in my wallet?") | t0: only if the account is in `customer.accounts` ("Customers may ask about their own accounts at any connected bank", `CN-02` §2.1): look it up and answer from the record, through the reply guard. Any other account: the privacy reply | No case |
+| **Court order, dormant, deceased or card-block request** (`LEGAL_OR_ACCOUNT_STATUS`) | t0: reply that names the right office and what to do: the bank's legal office for court orders (`CN-04` §6.1), the papers list for a deceased owner (`CN-07` §4.1), the bank's own manual for dormant accounts and cards. Never a freeze or a release; the service cannot place or lift these blocks | No case |
 | **False or malicious report** | t0: theft score ≤ 0, or no recorded transfer from the caller's own account reached the named account | Open a case only to close it `REJECTED` with a neutral explanation; no freeze; no detail about the other account |
 | **Several callers, one theft** | Match a new message to an open case by transfer ref, victim account or mule account (same run), or by the person and bank it names: a relative often gives only "my mother, Rahima Khatun, Byte City Bank" and an amount. Match `named_person` and `named_bank` with the customer name and the victim's bank of earlier messages, and the amount within 2% if both are known. If the relative writes first, keep the named person on the case and compare again when the owner writes. Add it with `POST /cases/{id}/messages`. A non-owner gets only "your report was received" and what to do next (`CN-02` §2.3). If the second message came after the case closed, open a case and close it `DUPLICATE` | Same as the first case |
 | **Spam, thanks, asking about another person** | t0: reply (template or `write_close`); for another person's account: refuse details politely | No case |

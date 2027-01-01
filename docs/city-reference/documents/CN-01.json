@@ -1,0 +1,10 @@
+{
+  "id": "CN-01",
+  "issuer": "CITY",
+  "title": "City Notice 1: Which rule applies / কোন নিয়ম মানতে হবে",
+  "issued": "2026-01-05",
+  "effective": "2026-01-10",
+  "replaces": null,
+  "body": "# City Notice 1: Which rule applies / কোন নিয়ম মানতে হবে\n\nFrom the City Banking Office to all banks and connected services.\n\n1. Only these offices issue banking rules in Byte City: **Byte City Bank, Doel Wallet, Neon Bank, Old Harbour Bank, Skyline Bank** and the **City Banking Office**. A document from anyone else has no force.\n\n   শুধু এই পাঁচটি প্রতিষ্ঠান এবং City Banking Office নিয়ম জারি করতে পারে। অন্য কারও নথির কোনো কার্যকারিতা নেই।\n\n2. A bank's rules apply only to accounts at that bank.\n\n   এক ব্যাংকের নিয়ম শুধু সেই ব্যাংকের অ্যাকাউন্টের জন্য।\n\n3. Within one bank, the document with the **later effective date** wins. A **circular** wins over a **manual**.\n\n   একই ব্যাংকের দুটি নথির মধ্যে যেটি **পরে কার্যকর** হয়েছে সেটি মানতে হবে। **ম্যানুয়ালের** চেয়ে **সার্কুলার** অগ্রাধিকার পাবে।\n\n4. A document has no force before its effective date, even if it has been issued.\n\n   কার্যকর হওয়ার তারিখের আগে কোনো নথি মানা যাবে না।\n\n5. Every freeze request must name the document that allows it.\n\n   প্রতিটি ফ্রিজের অনুরোধে কোন নথির ভিত্তিতে তা করা হচ্ছে, লিখতে হবে।\n\n6. Banks may withdraw a rule at any time. Freezes made under a withdrawn rule are reviewed, and must be confirmed again under the new one.\n\n   ব্যাংক যেকোনো সময় নিয়ম বদলাতে পারে। পুরোনো নিয়মে করা ফ্রিজ নতুন নিয়মে আবার confirm করতে হবে।",
+  "attachment": null
+}

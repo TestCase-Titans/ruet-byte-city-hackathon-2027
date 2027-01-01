@@ -1,0 +1,15 @@
+{
+  "id": "OH-M03",
+  "issuer": "OHB",
+  "title": "Limits on Payments and Cash",
+  "issued": "2026-01-11",
+  "effective": "2026-02-01",
+  "replaces": null,
+  "body": null,
+  "attachment": {
+    "id": "OH-M03",
+    "name": "OH-M03.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/OH-M03/file"
+  }
+}

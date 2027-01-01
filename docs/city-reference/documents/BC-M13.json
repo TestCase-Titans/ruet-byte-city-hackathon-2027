@@ -1,0 +1,15 @@
+{
+  "id": "BC-M13",
+  "issuer": "BCB",
+  "title": "Schedule of Charges 2026",
+  "issued": "2026-04-26",
+  "effective": "2026-06-01",
+  "replaces": "BC-M02",
+  "body": null,
+  "attachment": {
+    "id": "BC-M13",
+    "name": "BC-M13.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/BC-M13/file"
+  }
+}

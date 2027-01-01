@@ -1,0 +1,15 @@
+{
+  "id": "BC-M04",
+  "issuer": "BCB",
+  "title": "Fraud Desk Manual, 4th edition",
+  "issued": "2026-02-15",
+  "effective": "2026-03-01",
+  "replaces": "BC-M03",
+  "body": null,
+  "attachment": {
+    "id": "BC-M04",
+    "name": "BC-M04.pdf",
+    "content_type": "application/pdf",
+    "url": "/v1/documents/BC-M04/file"
+  }
+}
