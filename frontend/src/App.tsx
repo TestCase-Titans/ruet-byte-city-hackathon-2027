@@ -20,7 +20,9 @@ import Signup from "./pages/Signup";
 export default function App() {
   const me = useQuery({ queryKey: ["me"], queryFn: () => api.get<Me>("/me") });
 
-  if (me.isLoading) {
+  // Only the first check shows the loader. A later one (on tab focus) must keep the sign-in form
+  // on screen, or what the user typed is lost.
+  if (!me.isFetched) {
     return (
       <div className="flex h-full items-center justify-center gap-3 text-slate-500">
         <SunIcon className="h-5 w-5 animate-spin text-amber-500" /> Loading Golden Hour…
