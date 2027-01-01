@@ -85,14 +85,12 @@ _RELEASE_WORDS = [
     "unfreeze",
     "release",
     "frozen",
-    "freeze",
     "lift the",
     "stuck",
     "blocked my money",
     "atke",
     "atkano",
     "atkaise",
-    "freeze kore",
     "chere din",
     "khule din",
     # The holder cannot use their own money: a freeze complaint, whatever words it uses.
@@ -107,7 +105,6 @@ _RELEASE_WORDS = [
     "taka pathate parchi na",
     "টাকা তুলতে পারছি না",
     "তুলতে পারছি না",
-    "ফ্রিজ",
     "আটকে",
     "আটকানো",
     "ছেড়ে দিন",
@@ -253,6 +250,39 @@ _LEGAL_WORDS = [
     "মৃত",
     "নমিনি",
     "নিষ্ক্রিয়",
+]
+# Asking us to freeze someone else's account, or saying the money is gone, is a theft report
+# even when the word "freeze" appears. A plain "freeze" is not a release request.
+_FREEZE_REQUEST_WORDS = [
+    "freeze koren",
+    "freeze korun",
+    "freeze kore din",
+    "freeze korte",
+    "freeze that",
+    "freeze his",
+    "freeze her",
+    "freeze the account",
+    "freeze their",
+    "freeze করেন",
+    "freeze করুন",
+    "freeze করে দিন",
+    "ফ্রিজ করেন",
+    "ফ্রিজ করুন",
+    "ফ্রিজ করে দিন",
+]
+_LOSS_WORDS = [
+    "taka gese",
+    "taka gesi",
+    "kete nise",
+    "kata gese",
+    "stolen",
+    "lost my",
+    "taken from",
+    "money is gone",
+    "money was taken",
+    "টাকা গেছে",
+    "কেটে নিয়েছে",
+    "কেটে নিছে",
 ]
 _MISTAKE_WORDS = ["by mistake", "wrong number", "bhul kore", "vul kore", "ভুল করে", "ভুল নম্বরে"]
 _SOMEONE_ELSE_CLAIMED = [
@@ -403,11 +433,17 @@ def classify(
     intake.about_other_person = _contains(lowered, _OTHER_PERSON_WORDS)
     intake.reports_for_relative = _contains(lowered, _RELATIVE_VICTIM_WORDS)
 
+    reports_loss = _contains(lowered, _FREEZE_REQUEST_WORDS) or _contains(lowered, _LOSS_WORDS)
     if _contains(lowered, _LEGAL_WORDS) and not intake.tricked:
         intake.kind = LEGAL_OR_ACCOUNT_STATUS
-    elif _contains(lowered, _RELEASE_WORDS) and not intake.tricked:
+    elif _contains(lowered, _RELEASE_WORDS) and not intake.tricked and not reports_loss:
         intake.kind = RELEASE_REQUEST
-    elif intake.tricked or intake.self_mistake or (transfer_ref and intake.claimed_amount):
+    elif (
+        intake.tricked
+        or reports_loss
+        or intake.self_mistake
+        or (transfer_ref and intake.claimed_amount)
+    ):
         intake.kind = THEFT
     elif intake.about_other_person:
         intake.kind = OTHER_PERSON_INFO

@@ -29,6 +29,7 @@ from app.city.client import CityClients
 from app.city.lookups import get_account_view
 from app.contract import HELD_STATES, ActionState
 from app.ledger.ledger import MIN_REQUEST_TAKA, reserve
+from app.log import get_logger
 from app.models import (
     Action,
     Case,
@@ -62,6 +63,41 @@ TEMP_MINUTES_DEFAULT = 20
 WATCH_MINUTES = 30
 
 
+log = get_logger(__name__)
+
+# After this many refusals at one account in one case we stop asking and record a doubt,
+# so a rule we misread can never loop the same request (risk: repeated rejections).
+MAX_REJECTIONS_PER_ACCOUNT = 3
+
+
+def _split(amount: int, limit: int) -> list[int]:
+    parts = []
+    while amount > 0:
+        part = min(limit, amount)
+        parts.append(part)
+        amount -= part
+    return parts
+
+
+async def _safely(session: AsyncSession, case: Case, engine: dict, stage: str, step) -> None:
+    """Run one stage in its own savepoint.
+
+    A failure in a later stage then cannot roll back a freeze request an earlier stage already
+    sent to the bank (which would make the retry send it a second time).
+    """
+    try:
+        async with session.begin_nested():
+            await step()
+    except Exception as exc:  # one broken stage must not undo the others
+        log.warning("stage_failed", stage=stage, error=f"{type(exc).__name__}: {exc}"[:300])
+        failed = engine.setdefault("stage_errors", [])
+        if stage not in failed:
+            failed.append(stage)
+            await add_doubt(
+                session, case.case_uid, f"Internal step '{stage}' failed; it runs again next pass"
+            )
+
+
 async def advance_case(clients: CityClients, session: AsyncSession, case_uid: uuid.UUID) -> None:
     case = await session.get(Case, case_uid, with_for_update=True)
     if case is None or case.state == "CLOSED":
@@ -85,21 +121,57 @@ async def advance_case(clients: CityClients, session: AsyncSession, case_uid: uu
         # A closed case acts again only to confirm freezes whose rule was withdrawn.
         await _maintain_temporary(clients, session, run, case, theft, engine, now, book)
     elif case.kind == "THEFT" and theft is not None:
-        await _ensure_ask(
-            clients,
+        await _safely(
             session,
-            run,
             case,
             engine,
-            "HOW_IT_HAPPENED",
-            "Several banks' rules need the caller's statement; asked at once",
+            "ask",
+            lambda: _ensure_ask(
+                clients,
+                session,
+                run,
+                case,
+                engine,
+                "HOW_IT_HAPPENED",
+                "Several banks' rules need the caller's statement; asked at once",
+            ),
         )
         if _needs_trace(engine, now):
-            await _trace(clients, session, run, case, theft, engine, now)
-        await _retry_actions(clients, session, run, case, engine, now)
-        await _plan_freezes(clients, session, run, case, theft, engine, now, book)
-        await _maintain_temporary(clients, session, run, case, theft, engine, now, book)
-        await _ensure_watches(clients, session, run, case, engine)
+            await _safely(
+                session,
+                case,
+                engine,
+                "trace",
+                lambda: _trace(clients, session, run, case, theft, engine, now),
+            )
+        await _safely(
+            session,
+            case,
+            engine,
+            "retry",
+            lambda: _retry_actions(clients, session, run, case, engine, now),
+        )
+        await _safely(
+            session,
+            case,
+            engine,
+            "plan",
+            lambda: _plan_freezes(clients, session, run, case, theft, engine, now, book),
+        )
+        await _safely(
+            session,
+            case,
+            engine,
+            "maintain",
+            lambda: _maintain_temporary(clients, session, run, case, theft, engine, now, book),
+        )
+        await _safely(
+            session,
+            case,
+            engine,
+            "watch",
+            lambda: _ensure_watches(clients, session, run, case, engine),
+        )
 
     case.engine = engine
     await maybe_close(clients, session, run, case, theft, engine, now)
@@ -343,6 +415,32 @@ async def _plan_freezes(
         )
         if held is not None:
             continue
+        rejected = (
+            await session.execute(
+                select(LedgerEntry.amount, Action.result)
+                .join(Action, Action.action_uid == LedgerEntry.action_uid)
+                .where(
+                    LedgerEntry.theft_uid == theft.theft_uid,
+                    LedgerEntry.account_id == account_id,
+                    LedgerEntry.state == "REJECTED",
+                )
+            )
+        ).all()
+        if len(rejected) >= MAX_REJECTIONS_PER_ACCOUNT:
+            gave_up = engine.setdefault("gave_up", [])
+            if account_id not in gave_up:
+                gave_up.append(account_id)
+                await add_doubt(
+                    session,
+                    case.case_uid,
+                    f"{info['bank']} refused {len(rejected)} freeze requests at {account_id}; "
+                    "stopped asking",
+                    "HIGH",
+                )
+            continue
+        # Believe the API: after OVER_LIMIT, ask again in parts of half the refused amount.
+        over = [int(a) for a, res in rejected if (res or {}).get("reason") == "OVER_LIMIT"]
+        limit = min(over) // 2 if over else None
         bag = await _bag(session, run, case, account_id, info)
         plan = plan_freeze(info["bank"], wanted, bag, now, money_moving=info["moving"], book=book)
         if isinstance(plan, Missing):
@@ -358,7 +456,13 @@ async def _plan_freezes(
             f'{", ".join(info["signals"]) or "none"}). Rule: "{plan.rule.quote}"'
         )
         decided = False
-        for part in plan.amounts:
+        amounts = list(plan.amounts)
+        if limit and limit >= MIN_REQUEST_TAKA:
+            if info["bank"] == "BCB":  # one request per account per case (BC-M04 §1.4)
+                amounts = [min(sum(amounts), limit)]
+            else:
+                amounts = [piece for amount in amounts for piece in _split(amount, limit)]
+        for part in amounts:
             entry = await reserve(
                 session,
                 theft=theft,
