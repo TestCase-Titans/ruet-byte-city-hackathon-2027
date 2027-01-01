@@ -12,3 +12,8 @@ __pycache__/
 # Node
 node_modules/
 dist/
+
+# Tooling
+.ruff_cache/
+*.egg-info/
+backend/uv.lock.bak
