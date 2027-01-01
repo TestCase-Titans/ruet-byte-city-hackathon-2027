@@ -171,3 +171,13 @@ def test_a_holder_who_cannot_withdraw_is_a_release_request():
         "RELEASE_REQUEST"
     )
     assert classify("I cannot withdraw my salary, please help").kind == "RELEASE_REQUEST"
+
+
+def test_a_claim_alone_never_makes_an_unclear_receiver_frozen():
+    """A false claim: the receiver's own records show nothing, so nothing is asked for."""
+    from app.cases.allocation import wanted_amount
+
+    quiet = {"verdict": UNCLEAR, "s_min": 5_000, "s_max": 8_000, "moving": False}
+    assert wanted_amount({**quiet, "signals": ["THEFT_RECIPIENT"]}, True) == 0
+    assert wanted_amount({**quiet, "signals": ["THEFT_RECIPIENT", "SPIKE"]}, True) == 5_000
+    assert wanted_amount({**quiet, "moving": True, "signals": []}, False) == 5_000

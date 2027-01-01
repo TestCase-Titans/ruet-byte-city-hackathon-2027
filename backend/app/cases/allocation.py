@@ -1,6 +1,6 @@
 """How much to ask for at each account (plan 6.5, worked example 6.6)."""
 
-from app.tracing.scores import HONEST, MULE, UNCLEAR
+from app.tracing.scores import HONEST, INDEPENDENT, MULE, UNCLEAR
 
 
 def bank_order(bank: str) -> int:
@@ -11,7 +11,9 @@ def wanted_amount(info: dict, theft_established: bool) -> int:
     verdict = info.get("verdict")
     if verdict == MULE:
         return int(info["s_max"])
-    if verdict == UNCLEAR and (theft_established or info.get("moving")):
+    # An UNCLEAR account is frozen only for its certain part, and only when the money is moving
+    # or its own records show a signal beyond the caller's claim.
+    if verdict == UNCLEAR and (info.get("moving") or INDEPENDENT & set(info.get("signals", []))):
         return int(info["s_min"])
     return 0
 

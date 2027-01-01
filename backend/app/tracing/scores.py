@@ -46,6 +46,12 @@ WEIGHTS = {
     "GOODS_MEMO": -0.20,
 }
 SUPPORT_ONLY = {"SIM_RECENT", "SHARED_PHONE", "NEW_ACCOUNT"}
+# Signals that come only from the caller's claim, not from the account's own records. They keep
+# their weight but never count as one of the two signals a MULE verdict needs, so a false claim
+# alone cannot make an honest receiver a mule.
+FROM_CLAIM_ONLY = {"THEFT_RECIPIENT"}
+# Record signals that, on their own, justify freezing the certain part of an UNCLEAR account.
+INDEPENDENT = {"FAST_OUT", "SPIKE", "MANY_STRANGERS", "CUT_KEPT", "CASH_OUT", "CHAIN_RECIPIENT"}
 GOODS_WORDS = (
     "baki",
     "advance",
@@ -215,7 +221,11 @@ def mule_score(view: AccountView, node: NodeResult, context: MuleContext) -> Sco
         signals["GOODS_MEMO"] = {}
 
     score = round(sum(WEIGHTS[name] for name in signals), 3)
-    positives = sum(1 for name in signals if WEIGHTS[name] > 0 and name not in SUPPORT_ONLY)
+    positives = sum(
+        1
+        for name in signals
+        if WEIGHTS[name] > 0 and name not in SUPPORT_ONLY and name not in FROM_CLAIM_ONLY
+    )
     forwarded = (
         any(
             o.to_account != CASH

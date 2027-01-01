@@ -3,7 +3,9 @@
 Caps, inside one transaction with row locks on the theft and a per-account advisory lock:
 - per theft: `stolen` minus everything already held for it;
 - per theft and account: the account's `s_max` for that theft minus what is held there;
-- per account: its free balance minus what all thefts hold there.
+- per account: its free balance minus what all thefts have asked for there but the city does not
+  list as a freeze yet (RESERVED, REQUESTED, UNCERTAIN). The free balance already has every
+  freeze the city lists taken out, ours included, so those are not taken out twice.
 Held means RESERVED, REQUESTED, UNCERTAIN, ACTIVE_TEMP, CONFIRMING, ACTIVE_PERM or UNDER_REVIEW.
 """
 
@@ -12,16 +14,19 @@ import uuid
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.contract import HELD_STATES
+from app.contract import HELD_STATES, FreezeState
 from app.models import LedgerEntry, Theft
 
 MIN_REQUEST_TAKA = 500
 
+# Our rows the city does not list as freezes yet, so the free balance still includes them.
+NOT_YET_AT_CITY = frozenset({"RESERVED", FreezeState.REQUESTED, FreezeState.UNCERTAIN})
 
-async def _held(session: AsyncSession, *conditions) -> int:
+
+async def _held(session: AsyncSession, *conditions, states=HELD_STATES) -> int:
     total = await session.scalar(
         select(func.coalesce(func.sum(LedgerEntry.amount), 0)).where(
-            LedgerEntry.state.in_(list(HELD_STATES)), *conditions
+            LedgerEntry.state.in_(list(states)), *conditions
         )
     )
     return int(total or 0)
@@ -47,12 +52,15 @@ async def reserve(
     held_here = await _held(
         session, LedgerEntry.theft_uid == theft.theft_uid, LedgerEntry.account_id == account_id
     )
-    held_account = await _held(
-        session, LedgerEntry.run_uid == theft.run_uid, LedgerEntry.account_id == account_id
+    pending_account = await _held(
+        session,
+        LedgerEntry.run_uid == theft.run_uid,
+        LedgerEntry.account_id == account_id,
+        states=NOT_YET_AT_CITY,
     )
     caps = [wanted, theft.stolen - held_theft, s_max - held_here]
     if free_balance is not None:
-        caps.append(free_balance - held_account)
+        caps.append(free_balance - pending_account)
     amount = min(caps)
     if amount < MIN_REQUEST_TAKA:
         return None
