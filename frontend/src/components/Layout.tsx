@@ -177,14 +177,14 @@ export default function Layout({ me, children }: { me: Me; children: ReactNode }
                     className={({ isActive }) =>
                       `group flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition-colors ${
                         isActive
-                          ? "bg-amber-50 font-medium text-slate-900 ring-1 ring-inset ring-amber-200"
+                          ? "bg-emerald-50 font-medium text-emerald-900 ring-1 ring-inset ring-emerald-200"
                           : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                       }`
                     }
                   >
                     {({ isActive }) => (
                       <>
-                        <span className={isActive ? "text-amber-600" : "text-slate-400 group-hover:text-slate-600"}>
+                        <span className={isActive ? "text-emerald-600" : "text-slate-400 group-hover:text-slate-600"}>
                           {item.icon}
                         </span>
                         <span className="flex-1">{item.label}</span>
