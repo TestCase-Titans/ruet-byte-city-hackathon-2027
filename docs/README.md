@@ -2,13 +2,16 @@
 
 Guide to the documents in this folder. The folder above it is the root of our monorepo.
 
-**Status (morning of 1 January 2027):** no application code yet. Next step: run [PLAN_PROMPT.md](PLAN_PROMPT.md) to create `plan.md` here, then build from it.
+**Status (1 January 2027, 11:45):** two design proposals are written: [plan.md](plan.md) (build plan) and [architecture.md](architecture.md) (design overview and coverage). Neither is final. Open differences are listed in `architecture.md` section 13 and settled by the team on evidence.
 
 ## What is here
 
 | Path | What it is | Standing |
 |---|---|---|
 | [RUET_HACKATHON.md](RUET_HACKATHON.md) | Problem statement, rules, judging | Official |
+| [plan.md](plan.md) | Build plan: design, fraud decisions, bank rules, data model, contract, failures, owners and timeline | Ours, a proposal |
+| [architecture.md](architecture.md) | Design overview, situation-by-situation coverage table, and (section 13) what it shares with `plan.md` and where they still differ | Ours, a proposal |
+| [prior-art.md](prior-art.md) | How real systems, vendors and research handle golden-hour fraud response, with sources | Ours, background |
 | [how-a-run-works.md](how-a-run-works.md) | What happened in 21 recorded Test Runner runs, and every scenario type | Ours, observed through the API |
 | `city-reference/` | Official API reference and bank documents, if the planning session saves them. Fetched only through the Test Runner's API | Official |
 | [tech_stack_RUET.txt](tech_stack_RUET.txt) | The stack we proposed | Ours, open to change |

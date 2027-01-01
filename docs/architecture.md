@@ -4,6 +4,8 @@ The design of our service for the banks of Byte City: how it works, why it's bui
 
 **Scope:** this design comes from the problem statement, the Byte City API and the 97 bank documents. Sections 5 and 11 of the brief say the Evaluator uses exactly the same ones. The Test Runner's cases (D1–D12, test-1 to test-8) are used **only as tests**. Nothing in the system depends on their ids, names, amounts or times (rule 14.5).
 
+**Relation to [`plan.md`](plan.md):** `plan.md` (the build plan) and this document are both **proposals**, and neither is final. Where they differ, decide on evidence, in this order: the live API, then the rulebook and the official bank documents (brief §5), then tests and recorded runs. [Section 13](#13-differences-from-planmd) lists what was taken from `plan.md` and why, and the points still open.
+
 ---
 
 ## 1. Principles
@@ -67,7 +69,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    M["MESSAGE event"] --> S["Store + 200<br/>(dedupe on run_id, n)"]
+    M["MESSAGE event"] --> S["Store + 200<br/>(dedupe on run_uid, n)"]
     S --> P1["Start lookups now<br/>transfer_ref, customer accounts"]
     S --> U["Understand (LLM)<br/>intent, claims, language"]
     U --> K{"Intent"}
@@ -114,11 +116,11 @@ flowchart TD
 
 ### Intake, storage, recovery
 - `POST /events` returns `200` after one database insert, and does no other work inline.
-- A unique `(run_id, n)` key makes "Send again" and retries harmless. `CONNECTION_CHECK` (`R-0`) just returns `200`.
-- On startup, every run still `RUNNING` is reloaded: read `GET /runs/{run}`, then `GET /runs/{run}/inbox?after={last_n}` to catch up, then resume open cases from the database.
+- Runs get our own `run_uid`, because `R-1` repeats across containers and the Evaluator (plan.md R3). Events are unique on `(run_uid, n)`, which makes "Send again" and retries harmless. `CONNECTION_CHECK` (`R-0`) just returns `200`.
+- Catch-up starts after the last **contiguous** event (`contiguous_n`), not the highest `n`, so a gap from out-of-order delivery is never skipped. On startup, every open run is reloaded: `GET /runs/{run}`, then `GET /runs/{run}/inbox?after={contiguous_n}`, then uncertain actions and freezes are reconciled before new messages (plan.md R3, §12 R3).
 
 ### Run supervisor
-- **One worker per `run_id`.** Up to 2 runs at once, and state never mixes between runs. `R-1` can repeat across Test Runner containers, so a run is keyed by *(city URL, run_id)*.
+- **Work is keyed by `run_uid`.** Up to 2 runs at once, and state never mixes between runs. Jobs live in a PostgreSQL table and workers take them with `SKIP LOCKED` (plan.md §8).
 - **City clock.** City time = `at` of the latest event + real time since its arrival ÷ `seconds_per_minute`. It's checked against `GET /runs/{run}.at` now and then. Every deadline (temporary-freeze expiry, OHB night window, run end) is in city time.
 - **Rate limit:** about 8 requests/s per run (the limit is 10), with `429` backoff.
 - **Run end.** A few city minutes before `ends_at`, close any open case with its best honest outcome. Temporary or under-review freezes don't count at the end, so confirming them first has priority.
@@ -347,11 +349,11 @@ How each situation in the brief, API and documents is handled. "Test" says how w
 | A "sold" old account used as a mule | BC-C08 | Signals combined: SIM change, first-time senders, cut kept, shared phone | TR test-4 (recent SIM change), MC |
 | Caller answers `LATER` / `NONE`, or a false answer | API §5 | Wait for `CALLER_UPDATE` with a deadline. Answers are checked against records | TR (observe), MC |
 | A temporary freeze must be confirmed in time | NB-C14 | A scheduled confirmation. Case kept open until confirmed | TR test-4, MC |
-| The same event arrives twice | brief §8 | Dedupe on `(run_id, n)` | TR-op ("Send again") |
+| The same event arrives twice | brief §8 | Dedupe on `(run_uid, n)` | TR-op ("Send again") |
 | Events arrive out of order | observed | Process by `n`, don't block on gaps | TR (BANK_JOINED order) |
 | A bank is down or doesn't answer | brief §8, API §8 | Idempotency key, `LIST_REQUESTS` before a retry after a timeout, retry after "unavailable" | MC |
 | The backend is restarted mid-run | brief §8 | Database state + inbox catch-up | TR-op (kill and restart mid-run) |
-| Two runs at once, `R-1` repeating | brief §15 | A worker per run, keyed by (city URL, run_id) | TR-op |
+| Two runs at once, `R-1` repeating | brief §15 | Our own `run_uid`. A new `R-1` is detected by a new bank token (plan.md R3) | TR-op |
 | Rate limit (`429`) | API | A limiter per run, with backoff | TR-op (big problems at 1 s/min) |
 | Prompt injection in messages, files or memos | brief §6 | Text is data. The LLM has no action tools. Code builds every request | MC (injected message text and memo) |
 | Notices change during the event | brief §10 | Read fresh for every answer. Notices can never allow a freeze | TR-op (edit a notice mid-run) |
@@ -390,13 +392,15 @@ Rule 14.5 applies throughout: tests may use recorded cases, but the code may not
 
 ---
 
-## 11. Stack (provisional)
+## 11. Stack
 
-- Backend: Python, FastAPI, asyncio workers, httpx, Pydantic schemas for all LLM outputs.
-- Database: Postgres (or SQLite on a persistent disk).
-- LLM: whichever provider the team has. It must handle Bangla and Banglish and read scanned PDFs, and its rate limits must be checked before the run (brief §15). A cheap model for understanding, a vision model for files. Costs are recorded per call.
-- Front end: React or server-rendered pages, with the same backend serving the portal API.
-- Deployment: one container host or VM with a persistent disk and a public event URL with **no redirect**. http is acceptable.
+The team's current proposal (`tech_stack_RUET.txt`, reviewed in plan.md §3.1). Not final:
+- Backend: FastAPI with asyncio workers in the backend process.
+- Database: PostgreSQL, with SQLAlchemy and Alembic.
+- LLM: Gemma 4 31B as the main model, Gemini Flash-Lite as the fallback, and a code-only mode when both are down.
+- Files: PyMuPDF, with Tesseract as the last fallback.
+- Front end: React, Vite, TypeScript, Tailwind. Cookie sessions and polling; no JWT, no SSE.
+- Deployment: Docker Compose and Caddy on the team VPS. The public event URL must have **no redirect**.
 
 ---
 
@@ -407,3 +411,43 @@ Rule 14.5 applies throughout: tests may use recorded cases, but the code may not
 - **Caller answers** (`ASK_CALLER`, `CALLER_UPDATE`) were not observed in our recordings, because we took no actions. To be tested on the Test Runner.
 - **How transfer lookups behave when the victim's bank isn't connected** is unverified.
 - **The temporary freeze period and other values** come from the current documents, and are re-read from any `RULE_CHANGE`.
+
+---
+
+## 13. Differences from plan.md
+
+Compared on 1 January 2027, 11:40. The two agree on the core:
+- The LLM reads and writes, and code decides and acts.
+- Records win over claims.
+- The tracer uses lowest-balance bounds.
+- Mule signals come from the documents, and two positive signals are needed.
+- Rules come from the documents, with quotes, and adapt to reject reasons.
+- Releases need the records to support the story.
+- A case can't close while a temporary freeze is pending.
+- Steps are append-only.
+- All four optional tasks are planned.
+
+**Taken from `plan.md` on the merits** (this document now uses them):
+
+| Idea | Why it's better |
+|---|---|
+| Our own `run_uid`, with a new `R-1` detected by a changed bank token | Keying by city URL and `run_id` fails when the same Test Runner restarts and reuses `R-1` |
+| Catch-up after the last *contiguous* event | Catching up after the highest `n` skips a gap left by out-of-order delivery |
+| A per-run ledger that reserves each amount before the request goes out | Two workers can never ask for the same money, and the total never exceeds what was stolen |
+| `S_min` / `S_max` bounds per account | Makes the lowest-balance rule exact when an account mixes stolen and own money |
+| BCB above 100,000 while money is moving: freeze 100,000 now | Waiting 8 minutes for approval can lose everything, and BCB allows only one request per account per case |
+
+These are still proposals too. Each rests on an API fact or a test, so it changes if the API or a test says otherwise. plan.md's experiments E1, E2, E6 and E12–E15 exist to check exactly that.
+
+**Still open.** These points differ, or are missing from `plan.md`, and need a **team decision on the evidence**:
+
+| # | Topic | plan.md now | Problem | Proposal |
+|---|---|---|---|---|
+| 1 | **Unclear accounts holding proven stolen money** (6.5) | `MULE` → freeze straight away. `UNCLEAR` → watch only, and freeze `S_min` when money starts to leave or under 15 min are left | A rough dry run of the 6.4 score at message time on recorded accounts: **four accounts holding proven stolen money score `UNCLEAR`**. Their only signal is "received stolen money from a stranger", because the amount is under 3× their best month and inside the bank's range: D4 SK-5127 35,000 (an unconnected bank, so most signals can't be computed), D9 DW-8273 22,000, D9 NB-9916 18,000, D6 NB-4471 50,000. Each was cashed out in one withdrawal 27–45 min later. "Money starts to leave" fires only if an unrelated small transfer happens first. So D4's and DW-8273's money is lost, and the other two are saved only by luck | When the theft is established (theft score ≥ 4) and the money is traced into an account that isn't `HONEST`, reserve and freeze `S_min` **at once**. Keep `S_max` for `MULE`. Basis: a freeze needs only a light check, "Waiting can lose the money, and a freeze can be undone" (CN-02 §3). Stolen money stays stolen as it moves (CN-03 §1.2). If wrong, lift it quickly (CN-03 §4, plan 6.8). Accounts with a `LIMITED` view can't show most signals, so treat them as `UNCLEAR`, never `HONEST` |
+| 2 | **"Victim's bank" for visibility** (§9) | The bank of the first message sees the whole case | A relative may write first, from another bank. In D6 the son writes from DOEL. If his message came first, DOEL would see Rahima's whole case | Victim's bank = the bank of the seed transfer's `from_account` |
+| 3 | **Victim whose own bank isn't connected** (6.1) | Requires `tx.from_account ∈ customer.accounts` | `customer.accounts` lists only accounts at connected banks (API §2). Such a victim gets "not from the caller's own account" and no trace | If `tx.from_bank` isn't connected and equals `message.bank`, treat the caller as the probable owner and record a doubt. A freeze needs only a light check |
+| 4 | **Statement as insurance** (§5 Theft) | Ask `HOW_IT_HAPPENED` only if a target rule needs a statement | A rule change can add that need mid-run (DW-C12 did). Asking then costs 5 min on the critical path | Ask `HOW_IT_HAPPENED` when every theft case opens. It runs in parallel and costs no time on the critical path |
+| 5 | **"Sent by mistake" in the keyword fallback** (6.2) | −2 for "sent it by mistake, with no trick" | The refund scam ("someone said he sent money to me by mistake, so I sent it back") uses the same words (*bhul kore*) but is a trick | The fallback checks who claimed the mistake. If the *other person* claimed it, the caller was `tricked`, so no −2 |
+| 6 | **Intake kinds** (§10 `intake`) | `THEFT`, `RELEASE_REQUEST`, `QUESTION`, `OTHER_PERSON_INFO`, `THANKS`, `SPAM`, `COMPLAINT`, `UNCLEAR` | Court orders and legal papers, and dormant, deceased or card-block requests, have rules in 7.1–7.2 but no intake route. They could fall into the theft flow | Add a kind such as `LEGAL_OR_ACCOUNT_STATUS`, routed to the CN-04 and CN-07 replies and never to a freeze |
+
+The dry run for point 1 uses recorded cases only as **test data**. The proposal comes from the documents, not from those cases (rule 14.5). Plan 6.4's weights are the team's own choice, and point 1 doesn't change them; it changes only what happens to `UNCLEAR`.
